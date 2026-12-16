@@ -6,7 +6,7 @@ export function TgEmoji({
   id,
   fallback = 'sparkle',
   size = 24,
-  loop = false,
+  loop = true,
   play = 0,
   bare = false,
   onReady,

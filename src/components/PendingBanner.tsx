@@ -15,6 +15,7 @@ export function PendingBanner() {
   const location = useLocation()
   const navigate = useNavigate()
   const [checking, setChecking] = useState(false)
+  const [canceling, setCanceling] = useState(false)
   const [now, setNow] = useState(Date.now())
 
   useEffect(() => {
@@ -52,6 +53,20 @@ export function PendingBanner() {
     }
   }
 
+  async function cancel() {
+    if (!pending || canceling || checking) return
+    setCanceling(true)
+    try {
+      await api.cancelDeposit(pending.transactionId)
+      await refreshMe()
+      toast('پرداخت در انتظار لغو شد', 'info')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setCanceling(false)
+    }
+  }
+
   return (
     <div style={{ maxWidth: 600, marginInline: 'auto', padding: 'calc(var(--content-top) + 10px) var(--gutter) 0' }}>
       <div
@@ -74,9 +89,14 @@ export function PendingBanner() {
             مبلغ {toman(pending.priceToman)}
           </div>
         </div>
-        <Button variant="filled" size="sm" loading={checking} onClick={confirm}>
-          پرداخت کردم
-        </Button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
+          <Button variant="filled" size="sm" loading={checking} disabled={canceling} onClick={confirm}>
+            پرداخت کردم
+          </Button>
+          <Button variant="glass" destructive size="sm" loading={canceling} disabled={checking} onClick={cancel}>
+            لغو
+          </Button>
+        </div>
       </div>
     </div>
   )

@@ -19,12 +19,14 @@ export default function WalletView() {
   const balance = useCountUp(me.wallet)
   const giftName = getGiftName(me)
 
-  const mins = me.minDeposits ?? { ton: 200_000, stars: 200_000, card: 200_000, tetraPay: 200_000 }
+  const mins = me.minDeposits ?? { ton: 200_000, stars: 200_000, card: 200_000, tetraPay: 200_000, manualCard: 200_000 }
+  const manualMin = mins.manualCard ?? 200_000
   const lowestMin = Math.min(
     mins.ton,
     mins.stars,
     ...(me.cardPayments ? [mins.card] : []),
     ...(me.tetraPayPayments ? [mins.tetraPay] : []),
+    ...(me.manualCardPayments ? [manualMin] : []),
   )
 
   useEffect(() => {
@@ -174,9 +176,9 @@ export default function WalletView() {
               <ToneIcon icon="coin" tone="success" emoji={E.coin} />
               <div className="row-body">
                 <span className="row-title">
-                  {me.cardPayments ? 'پرداخت ریالی (تتراپی)' : 'پرداخت ریالی (آنلاین / کارت‌به‌کارت)'}
+                  {me.cardPayments ? 'درگاه پرداخت ریالی (تتراپی)' : 'درگاه پرداخت ریالی'}
                 </span>
-                <span className="row-subtitle num">درگاه آنلاین و کارت‌به‌کارت · حداقل {toman(mins.tetraPay)}</span>
+                <span className="row-subtitle num">شامل کارمزد ولی فوری · حداقل {toman(mins.tetraPay)}</span>
               </div>
               <span className="row-after"><FIcon name="chevronEnd" size={18} /></span>
             </button>
@@ -186,8 +188,21 @@ export default function WalletView() {
             <button type="button" className="row row-btn" onClick={() => navigate('/wallet/deposit/card')}>
               <ToneIcon icon="coin" tone="primary" emoji={E.coin} />
               <div className="row-body">
-                <span className="row-title">{me.tetraPayPayments ? 'کارت به کارت (تون‌پیز)' : 'کارت به کارت'}</span>
-                <span className="row-subtitle num">پرداخت ریالی · حداقل {toman(mins.card)}</span>
+                <span className="row-title">
+                  {me.tetraPayPayments ? 'درگاه پرداخت ریالی (تون‌پیز)' : 'درگاه پرداخت ریالی'}
+                </span>
+                <span className="row-subtitle num">شامل کارمزد ولی فوری · حداقل {toman(mins.card)}</span>
+              </div>
+              <span className="row-after"><FIcon name="chevronEnd" size={18} /></span>
+            </button>
+          )}
+
+          {me.manualCardPayments && (
+            <button type="button" className="row row-btn" onClick={() => navigate('/wallet/deposit/manual')}>
+              <ToneIcon icon="wallet" tone="primary" emoji={E.walletTopUp} />
+              <div className="row-body">
+                <span className="row-title">کارت به کارت</span>
+                <span className="row-subtitle num">بدون کارمزد ولی با کمی تاخیر احتمالی · حداقل {toman(manualMin)}</span>
               </div>
               <span className="row-after"><FIcon name="chevronEnd" size={18} /></span>
             </button>
@@ -248,14 +263,16 @@ export default function WalletView() {
             </button>
           )}
 
-          <button type="button" className="row row-btn" onClick={() => openLink('https://t.me/FiaSupport')}>
-            <ToneIcon icon="headset" tone="neutral" emoji={E.support} />
-            <div className="row-body">
-              <span className="row-title">پشتیبانی تلگرام</span>
-              <span className="row-subtitle">پیگیری سفارش و مشکلات پرداخت</span>
-            </div>
-            <span className="row-after"><FIcon name="chevronEnd" size={18} /></span>
-          </button>
+          {me.supportUsername && (
+            <button type="button" className="row row-btn" onClick={() => openLink(`https://t.me/${me.supportUsername}`)}>
+              <ToneIcon icon="headset" tone="neutral" emoji={E.support} />
+              <div className="row-body">
+                <span className="row-title">پشتیبانی تلگرام</span>
+                <span className="row-subtitle">پیگیری سفارش و مشکلات پرداخت</span>
+              </div>
+              <span className="row-after"><FIcon name="chevronEnd" size={18} /></span>
+            </button>
+          )}
 
           <button
             type="button"

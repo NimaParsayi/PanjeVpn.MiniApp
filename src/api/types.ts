@@ -20,7 +20,10 @@ export interface Me {
   pendingDeposit?: { transactionId: string; priceToman: number; createdAt: string; expiresAt: string } | null
   telegramPremiumEnabled?: boolean
   telegramStarsEnabled?: boolean
-  minDeposits?: { ton: number; stars: number; card: number; tetraPay: number }
+  minDeposits?: { ton: number; stars: number; card: number; tetraPay: number; manualCard?: number }
+  isOwner?: boolean
+  supportUsername?: string | null
+  manualCardPayments?: boolean
 }
 
 export interface Plan {
@@ -74,6 +77,8 @@ export interface TonDeposit {
   expiresAt: string
 }
 export interface CardDeposit { transactionId: string; priceToman: number; payToman: number; payUrl: string; telegramUrl: string | null }
+export interface ManualCardDeposit { transactionId: string; priceToman: number; cardNumber: string; cardHolder: string; cardBank: string | null; expiresAt: string }
+export interface ManualCardPending { transactionId: string; priceToman: number; reference: string | null; createdAt: string; buyerTelegramId: number; buyerUsername: string | null }
 export interface DepositCheck { paid: boolean; status: 'paid' | 'pending' | 'processing' | 'action' | 'failed'; note: string | null }
 export interface StarsDeposit { transactionId: string; invoiceLink: string; priceToman: number; priceStars: number }
 export interface Gift { id: string; amount: number; link: string }
@@ -90,8 +95,11 @@ export interface Api {
   startTonDeposit(priceToman: number): Promise<TonDeposit>
   /** True once the deposit has been credited to the wallet (TON: checks the chain; Stars: waits for the bot webhook). */
   checkDeposit(transactionId: string): Promise<DepositCheck>
+  cancelDeposit(transactionId: string): Promise<void>
   startCardDeposit(priceToman: number): Promise<CardDeposit>
   startTetraPayDeposit(priceToman: number): Promise<CardDeposit>
+  startManualCardDeposit(priceToman: number): Promise<ManualCardDeposit>
+  submitManualCardReceipt(transactionId: string, reference: string): Promise<void>
   startStarsDeposit(priceToman: number): Promise<StarsDeposit>
   createGift(amount: number): Promise<Gift>
   sendBulkMessage(text: string): Promise<BulkResult>
@@ -133,6 +141,9 @@ export interface Api {
   getAdminTelegramOrders(pendingOnly: boolean, page: number): Promise<TelegramOrdersPage>
   completeTelegramOrder(id: string): Promise<TelegramOrder>
   rejectTelegramOrder(id: string): Promise<TelegramOrder>
+  getAdminManualCards(): Promise<ManualCardPending[]>
+  approveManualCard(id: string): Promise<void>
+  rejectManualCard(id: string): Promise<void>
 }
 
 /** Owners are defined in the server config: always admins, can't be removed from the app. */

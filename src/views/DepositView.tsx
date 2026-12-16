@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Input } from 'glisse'
-import { api, type CardDeposit, type StarsDeposit, type TonDeposit } from '@/api'
+import { api, type CardDeposit, type ManualCardDeposit, type StarsDeposit, type TonDeposit } from '@/api'
 import { E } from '@/emoji/ids'
 import { useApp } from '@/stores/app'
 import { useUi } from '@/stores/ui'
@@ -14,7 +14,7 @@ import { PageTitle } from '@/components/PageTitle'
 import { Tag } from '@/components/Tag'
 import { TgEmoji } from '@/components/TgEmoji'
 
-type Method = 'ton' | 'stars' | 'card' | 'tetrapay'
+type Method = 'ton' | 'stars' | 'card' | 'tetrapay' | 'manual'
 type Step = 'amount' | 'pay' | 'done'
 
 const PRESETS = [50_000, 100_000, 200_000, 300_000, 500_000, 1_000_000, 1_500_000, 2_000_000]
@@ -22,14 +22,15 @@ const PRESETS = [50_000, 100_000, 200_000, 300_000, 500_000, 1_000_000, 1_500_00
 const TITLES: Record<Method, { title: string; subtitle: string }> = {
   ton: { title: 'شارژ با TON', subtitle: 'پرداخت با تون‌کوین و تایید خودکار' },
   stars: { title: 'شارژ با استارز', subtitle: 'پرداخت مستقیم با Telegram Stars' },
-  card: { title: 'کارت به کارت', subtitle: 'پرداخت ریالی با تایید خودکار' },
-  tetrapay: { title: 'پرداخت ریالی (تتراپی)', subtitle: 'درگاه آنلاین و کارت‌به‌کارت با تایید خودکار' },
+  card: { title: 'درگاه پرداخت ریالی', subtitle: 'شامل کارمزد ولی فوری' },
+  tetrapay: { title: 'درگاه پرداخت ریالی', subtitle: 'شامل کارمزد ولی فوری' },
+  manual: { title: 'کارت به کارت', subtitle: 'بدون کارمزد ولی با کمی تاخیر احتمالی' },
 }
 
 export default function DepositView() {
   const { method: rawMethod } = useParams<{ method: string }>()
   const method: Method =
-    rawMethod === 'ton' || rawMethod === 'stars' || rawMethod === 'card' || rawMethod === 'tetrapay'
+    rawMethod === 'ton' || rawMethod === 'stars' || rawMethod === 'card' || rawMethod === 'tetrapay' || rawMethod === 'manual'
       ? rawMethod
       : 'ton'
 
@@ -47,6 +48,9 @@ export default function DepositView() {
   const [ton, setTon] = useState<TonDeposit | null>(null)
   const [stars, setStars] = useState<StarsDeposit | null>(null)
   const [card, setCard] = useState<CardDeposit | null>(null)
+  const [manual, setManual] = useState<ManualCardDeposit | null>(null)
+  const [manualRef, setManualRef] = useState('')
+  const [manualSubmitted, setManualSubmitted] = useState(false)
   const [cardExpiresAt, setCardExpiresAt] = useState<number | null>(null)
   const [cardNote, setCardNote] = useState<string | null>(null)
   const [now, setNow] = useState(Date.now())
@@ -67,6 +71,9 @@ export default function DepositView() {
     setTon(null)
     setStars(null)
     setCard(null)
+    setManual(null)
+    setManualRef('')
+    setManualSubmitted(false)
     setCardExpiresAt(null)
     setCardNote(null)
     setChecking(false)
@@ -89,7 +96,9 @@ export default function DepositView() {
         ? (me.minDeposits?.stars ?? 200_000)
         : method === 'card'
           ? (me.minDeposits?.card ?? 200_000)
-          : (me.minDeposits?.tetraPay ?? 200_000)
+          : method === 'manual'
+            ? (me.minDeposits?.manualCard ?? 200_000)
+            : (me.minDeposits?.tetraPay ?? 200_000)
   const visiblePresets = PRESETS.filter((p) => p >= minAmount)
   const parsedCustom = custom ? Number(asciiDigits(custom).replace(/[^\d]/g, '')) : null
   const finalAmount = parsedCustom ?? Math.max(minAmount, amount)
@@ -161,6 +170,11 @@ export default function DepositView() {
         const res = await api.startCardDeposit(finalAmount)
         setCard(res)
         setCardExpiresAt(Date.now() + 30 * 60 * 1000)
+      } else if (method === 'manual') {
+        const res = await api.startManualCardDeposit(finalAmount)
+        setManual(res)
+        setManualSubmitted(false)
+        setManualRef('')
       } else {
         const res = await api.startTetraPayDeposit(finalAmount)
         setCard(res)
@@ -172,6 +186,43 @@ export default function DepositView() {
       toast((e as Error).message, 'error')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function submitManual() {
+    if (!manual || checking) return
+    setChecking(true)
+    try {
+      await api.submitManualCardReceipt(manual.transactionId, manualRef.trim())
+      setManualSubmitted(true)
+      toast('درخواستت برای تایید مالک ارسال شد!', 'success')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  async function checkManual() {
+    if (!manual || checking) return
+    setChecking(true)
+    try {
+      const r = await api.checkDeposit(manual.transactionId)
+      if (!aliveRef.current) return
+      if (r.paid) {
+        await finishPaid()
+      } else if (r.status === 'failed') {
+        setManual(null)
+        setManualSubmitted(false)
+        setStep('amount')
+        toast(r.note || 'درخواستت رد شد.', 'error')
+      } else {
+        toast(r.note || 'هنوز توسط مالک بررسی نشده؛ پس از تایید، ربات بهت پیام می‌ده.', 'info')
+      }
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      if (aliveRef.current) setChecking(false)
     }
   }
 
@@ -235,6 +286,29 @@ export default function DepositView() {
       {/* STEP 1: Choose Amount */}
       {step === 'amount' && (
         <>
+          {(method === 'card' || method === 'tetrapay') && (
+            <div className="banner banner--info">
+              <span className="banner-icon" style={{ color: 'var(--p-button)' }}>
+                <FIcon name="flash" size={20} />
+              </span>
+              <div className="banner-body">
+                <div className="banner-title">درگاه پرداخت ریالی</div>
+                <div className="banner-desc">شامل کارمزد ولی فوری — بلافاصله پس از پرداخت، کیف پولت شارژ می‌شه.</div>
+              </div>
+            </div>
+          )}
+          {method === 'manual' && (
+            <div className="banner banner--success">
+              <span className="banner-icon" style={{ color: 'var(--success)' }}>
+                <FIcon name="wallet" size={20} />
+              </span>
+              <div className="banner-body">
+                <div className="banner-title">کارت به کارت مستقیم</div>
+                <div className="banner-desc">بدون کارمزد ولی با کمی تاخیر احتمالی — واریز پس از تایید مالک به حسابت اضافه می‌شه.</div>
+              </div>
+            </div>
+          )}
+
           <section className="section">
             <div className="section-head"><span>مبلغ شارژ را انتخاب کن</span></div>
             <div className="chip-grid">
@@ -440,6 +514,82 @@ export default function DepositView() {
               </>
             )}
           </div>
+        </>
+      )}
+
+      {/* STEP 2: Manual Card-to-Card (Owner Approval) */}
+      {step === 'pay' && method === 'manual' && manual && (
+        <>
+          <div className={`banner ${manualSubmitted ? 'banner--warning' : 'banner--success'}`}>
+            <span className="banner-icon" style={{ color: manualSubmitted ? 'var(--warning)' : 'var(--success)' }}>
+              <FIcon name={manualSubmitted ? 'clock' : 'wallet'} size={20} />
+            </span>
+            <div className="banner-body">
+              <div className="banner-title">
+                {manualSubmitted ? 'در انتظار تایید مالک' : 'کارت به کارت (بدون کارمزد)'}
+              </div>
+              <div className="banner-desc">
+                {manualSubmitted
+                  ? 'درخواستت برای مالک ارسال شد. به‌محض تایید، موجودی کیف پولت شارژ می‌شه و از طریق ربات بهت اطلاع می‌دیم.'
+                  : 'بدون کارمزد ولی با کمی تاخیر احتمالی. مبلغ دقیق رو به کارت زیر واریز کن و دکمه «واریز کردم» رو بزن.'}
+              </div>
+            </div>
+          </div>
+
+          <section className="section">
+            <div className="section-head"><span>اطلاعات کارت مقصد</span></div>
+            <div className="card">
+              <CopyCell label="شماره کارت" value={manual.cardNumber} ltr mono toastText="شماره کارت کپی شد" />
+              <div className="row">
+                <div className="row-body"><span className="row-title">به نام</span></div>
+                <span className="row-value">{manual.cardHolder}</span>
+              </div>
+              {manual.cardBank && (
+                <div className="row">
+                  <div className="row-body"><span className="row-title">بانک</span></div>
+                  <span className="row-value">{manual.cardBank}</span>
+                </div>
+              )}
+              <CopyCell
+                label="مبلغ دقیق واریز"
+                value={String(manual.priceToman)}
+                display={toman(manual.priceToman)}
+                toastText="مبلغ کپی شد"
+              />
+            </div>
+          </section>
+
+          {!manualSubmitted ? (
+            <>
+              <div className="card">
+                <div className="field">
+                  <label className="field-label">۴ رقم آخر کارت یا کد پیگیری (اختیاری)</label>
+                  <Input
+                    size="lg"
+                    className="ltr num"
+                    value={manualRef}
+                    onValueChange={setManualRef}
+                    placeholder="مثلاً 7482"
+                    maxLength={40}
+                    clearable
+                  />
+                  <span className="field-hint">برای تایید سریع‌تر توسط مالک می‌تونی ۴ رقم آخر کارتت یا کد پیگیری رو وارد کنی.</span>
+                </div>
+              </div>
+              <Button variant="filled" size="lg" className="btn-full" loading={checking} onClick={submitManual}>
+                واریز کردم، ارسال برای تایید مالک
+              </Button>
+            </>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <Button variant="filled" size="lg" className="btn-full" loading={checking} onClick={checkManual}>
+                بررسی وضعیت تایید
+              </Button>
+              <Button variant="glass" size="lg" className="btn-full" onClick={() => navigate('/wallet')}>
+                بازگشت به پروفایل
+              </Button>
+            </div>
+          )}
         </>
       )}
 

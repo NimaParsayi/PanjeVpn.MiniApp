@@ -330,11 +330,11 @@ export default function HomeView() {
               <div style={{ fontSize: 12, color: 'var(--p-hint)' }}>تحویل مستقیم روی یوزرنیم</div>
             </div>
           </button>
-        ) : (
+        ) : me.supportUsername ? (
           <button
             type="button"
             className="card row-btn"
-            onClick={() => openLink('https://t.me/FiaSupport')}
+            onClick={() => openLink(`https://t.me/${me.supportUsername}`)}
             style={{
               padding: 14,
               display: 'flex',
@@ -352,7 +352,7 @@ export default function HomeView() {
               <div style={{ fontSize: 12, color: 'var(--p-hint)' }}>گفتگو در تلگرام</div>
             </div>
           </button>
-        )}
+        ) : null}
 
         <button
           type="button"

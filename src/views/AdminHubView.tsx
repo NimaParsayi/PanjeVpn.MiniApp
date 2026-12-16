@@ -43,6 +43,18 @@ export default function AdminHubView() {
       <PageTitle title="پنل مدیریت" subtitle="ابزارهای مدیریت ربات و کاربران" back="/" />
 
       <div className="card">
+        {me.isOwner && (
+          <button type="button" className="row row-btn" onClick={() => navigate('/admin/manual-cards')}>
+            <ToneIcon icon="wallet" tone="success" size={40} emoji={E.walletTopUp} />
+            <div className="row-body">
+              <span className="row-title" style={{ fontWeight: 600 }}>تایید کارت‌به‌کارت (فقط مالک)</span>
+              <span className="row-subtitle">بررسی و تایید واریزهای مستقیم بدون کارمزد</span>
+            </div>
+            <span className="row-after">
+              <FIcon name="chevronEnd" size={18} />
+            </span>
+          </button>
+        )}
         {ITEMS.map((item) => (
           <button key={item.to} type="button" className="row row-btn" onClick={() => navigate(item.to)}>
             <ToneIcon icon={item.icon} tone={item.tone} size={40} emoji={item.emoji} />

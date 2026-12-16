@@ -1,4 +1,4 @@
-import type { AdminInfo, AdminPlan, AdminSetting, BackupFile, Api, Gift, Me, Plan, ResellerInfo, TelegramOrder, UserService } from './types'
+import type { AdminInfo, AdminPlan, AdminSetting, BackupFile, Api, Gift, ManualCardPending, Me, Plan, ResellerInfo, TelegramOrder, UserService } from './types'
 import { ApiError } from './types'
 import { totalPrice } from '@/utils/pricing'
 import { tgUser } from '@/telegram/webapp'
@@ -20,9 +20,12 @@ const me: Me = {
   brandEmojiId: '5280639613004685879',
   cardPayments: true,
   tetraPayPayments: true,
+  manualCardPayments: true,
+  isOwner: !new URLSearchParams(location.search).has('user'),
+  supportUsername: 'PanjeSupport',
   telegramPremiumEnabled: true,
   telegramStarsEnabled: true,
-  minDeposits: { ton: 100_000, stars: 50_000, card: 200_000, tetraPay: 50_000 },
+  minDeposits: { ton: 100_000, stars: 50_000, card: 200_000, tetraPay: 50_000, manualCard: 50_000 },
   pendingDeposit: new URLSearchParams(location.search).has('pending') ? { transactionId: 'cdemo', priceToman: 500_000, createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 30 * 6e4).toISOString() } : null,
 }
 
@@ -436,6 +439,54 @@ export const mockApi: Api = {
     o.processedAt = new Date().toISOString()
     return wait({ ...o }, 400)
   },
+  async cancelDeposit(transactionId) {
+    deposits.delete(transactionId)
+    if (me.pendingDeposit?.transactionId === transactionId) me.pendingDeposit = null
+    return wait(undefined, 250)
+  },
+  async startManualCardDeposit(priceToman) {
+    const id = `mc-${rid()}`
+    deposits.set(id, { amount: priceToman, checks: 0, done: false, card: true })
+    return wait({
+      transactionId: id,
+      priceToman,
+      cardNumber: '6037-9975-1234-5678',
+      cardHolder: 'نیما پارسایی',
+      cardBank: 'بانک ملی',
+      expiresAt: new Date(Date.now() + 2 * 36e5).toISOString(),
+    }, 350)
+  },
+  async submitManualCardReceipt(transactionId, reference) {
+    const d = deposits.get(transactionId)
+    if (d && !mockManualCards.some((x) => x.transactionId === transactionId)) {
+      mockManualCards.unshift({
+        transactionId,
+        priceToman: d.amount,
+        reference: reference || null,
+        createdAt: new Date().toISOString(),
+        buyerTelegramId: me.telegramId,
+        buyerUsername: me.username ?? null,
+      })
+    }
+    return wait(undefined, 350)
+  },
+  getAdminManualCards: () => wait(mockManualCards.map((x) => ({ ...x })), 250),
+  async approveManualCard(id) {
+    const i = mockManualCards.findIndex((x) => x.transactionId === id)
+    if (i >= 0) {
+      const item = mockManualCards.splice(i, 1)[0]
+      if (item.buyerTelegramId === me.telegramId) me.wallet += item.priceToman
+    }
+    const d = deposits.get(id)
+    if (d) d.done = true
+    return wait(undefined, 350)
+  },
+  async rejectManualCard(id) {
+    const i = mockManualCards.findIndex((x) => x.transactionId === id)
+    if (i >= 0) mockManualCards.splice(i, 1)
+    deposits.delete(id)
+    return wait(undefined, 350)
+  },
   async rejectTelegramOrder(id) {
     const o = mockTgOrders.find((x) => x.id === id)
     if (!o || o.status !== 'pending') throw new ApiError('این سفارش قبلاً تعیین تکلیف شده.')
@@ -454,6 +505,17 @@ const mockTgStore = {
   m12: 32 as number | null,
   stars100: 1.8 as number | null,
 }
+
+const mockManualCards: ManualCardPending[] = [
+  {
+    transactionId: 'mc-demo-1',
+    priceToman: 350_000,
+    reference: '7482',
+    createdAt: hoursAgo(0.2),
+    buyerTelegramId: 555000037,
+    buyerUsername: 'user_1',
+  },
+]
 
 const mockTgOrders: TelegramOrder[] = [
   {

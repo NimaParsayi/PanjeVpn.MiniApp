@@ -37,8 +37,11 @@ export function createHttpApi(base: string): Api {
     extendService: ({ serviceId, ...rest }) => call('POST', `/services/${serviceId}/extend`, rest),
     startTonDeposit: (priceToman) => call('POST', '/deposits/ton', { priceToman }),
     checkDeposit: (id) => call('POST', `/deposits/${id}/check`),
+    async cancelDeposit(id) { await call('POST', `/deposits/${id}/cancel`) },
     startCardDeposit: (priceToman) => call('POST', '/deposits/card', { priceToman }),
     startTetraPayDeposit: (priceToman) => call('POST', '/deposits/tetrapay', { priceToman }),
+    startManualCardDeposit: (priceToman) => call('POST', '/deposits/manual-card', { priceToman }),
+    async submitManualCardReceipt(id, reference) { await call('POST', `/deposits/manual-card/${id}/submit`, { reference }) },
     startStarsDeposit: (priceToman) => call('POST', '/deposits/stars', { priceToman }),
     createGift: (amount) => call('POST', '/gifts', { amount }),
     sendBulkMessage: (text) => call('POST', '/admin/bulk-message', { text }),
@@ -80,6 +83,9 @@ export function createHttpApi(base: string): Api {
       call('GET', `/admin/telegram-store/orders?pendingOnly=${pendingOnly}&page=${page}`),
     completeTelegramOrder: (id) => call('POST', `/admin/telegram-store/orders/${id}/complete`),
     rejectTelegramOrder: (id) => call('POST', `/admin/telegram-store/orders/${id}/reject`),
+    getAdminManualCards: () => call('GET', '/admin/manual-cards'),
+    async approveManualCard(id) { await call('POST', `/admin/manual-cards/${id}/approve`) },
+    async rejectManualCard(id) { await call('POST', `/admin/manual-cards/${id}/reject`) },
     async getEmoji(id) {
       try {
         const res = await fetch(`${base.replace(/\/$/, '')}/emoji/${encodeURIComponent(id)}`, { headers: { Authorization: `tma ${initData}` } })

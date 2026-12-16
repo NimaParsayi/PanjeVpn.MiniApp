@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Sheet, Switch } from 'glisse'
-import { api, type CardDeposit, type StarsDeposit, type TonDeposit } from '@/api'
+import { Button, Input, Sheet, Switch } from 'glisse'
+import { api, type CardDeposit, type ManualCardDeposit, type StarsDeposit, type TonDeposit } from '@/api'
 import { E } from '@/emoji/ids'
 import { useApp } from '@/stores/app'
 import { useUi } from '@/stores/ui'
@@ -12,7 +12,7 @@ import { Tag } from './Tag'
 import { TgEmoji } from './TgEmoji'
 import { ToneIcon, type IconTone } from './ToneIcon'
 
-type PayMethod = 'tetrapay' | 'card' | 'ton' | 'stars'
+type PayMethod = 'tetrapay' | 'card' | 'manual' | 'ton' | 'stars'
 type Stage = 'choose' | 'pay' | 'completing'
 
 interface GatewayOption {
@@ -49,15 +49,16 @@ export function QuickTopUpSheet({
   const refreshMe = useApp((s) => s.refreshMe)
   const toast = useUi((s) => s.toast)
 
-  const mins = me.minDeposits ?? { ton: 200_000, stars: 200_000, card: 200_000, tetraPay: 200_000 }
+  const mins = me.minDeposits ?? { ton: 200_000, stars: 200_000, card: 200_000, tetraPay: 200_000, manualCard: 200_000 }
+  const manualMin = mins.manualCard ?? 200_000
 
   const gateways = useMemo<GatewayOption[]>(() => {
     const list: GatewayOption[] = []
     if (me.tetraPayPayments) {
       list.push({
         id: 'tetrapay',
-        title: 'پرداخت ریالی (تتراپی)',
-        sub: 'درگاه آنلاین و کارت‌به‌کارت',
+        title: me.cardPayments ? 'درگاه پرداخت ریالی (تتراپی)' : 'درگاه پرداخت ریالی',
+        sub: 'شامل کارمزد ولی فوری',
         icon: 'coin',
         tone: 'success',
         emoji: E.coin,
@@ -67,12 +68,23 @@ export function QuickTopUpSheet({
     if (me.cardPayments) {
       list.push({
         id: 'card',
-        title: 'کارت به کارت (تون‌پیز)',
-        sub: 'تایید خودکار پس از واریز',
+        title: me.tetraPayPayments ? 'درگاه پرداخت ریالی (تون‌پیز)' : 'درگاه پرداخت ریالی',
+        sub: 'شامل کارمزد ولی فوری',
         icon: 'coin',
         tone: 'primary',
         emoji: E.coin,
         min: mins.card,
+      })
+    }
+    if (me.manualCardPayments) {
+      list.push({
+        id: 'manual',
+        title: 'کارت به کارت',
+        sub: 'بدون کارمزد ولی با کمی تاخیر احتمالی',
+        icon: 'wallet',
+        tone: 'primary',
+        emoji: E.walletTopUp,
+        min: manualMin,
       })
     }
     list.push({
@@ -94,7 +106,7 @@ export function QuickTopUpSheet({
       min: mins.stars,
     })
     return list
-  }, [me.tetraPayPayments, me.cardPayments, mins.tetraPay, mins.card, mins.ton, mins.stars])
+  }, [me.tetraPayPayments, me.cardPayments, me.manualCardPayments, mins.tetraPay, mins.card, manualMin, mins.ton, mins.stars])
 
   const hasWallet = me.wallet > 0
   const [useWallet, setUseWallet] = useState(hasWallet)
@@ -106,6 +118,9 @@ export function QuickTopUpSheet({
   const [ton, setTon] = useState<TonDeposit | null>(null)
   const [stars, setStars] = useState<StarsDeposit | null>(null)
   const [card, setCard] = useState<CardDeposit | null>(null)
+  const [manual, setManual] = useState<ManualCardDeposit | null>(null)
+  const [manualRef, setManualRef] = useState('')
+  const [manualSubmitted, setManualSubmitted] = useState(false)
   const [cardExpiresAt, setCardExpiresAt] = useState<number | null>(null)
   const [cardNote, setCardNote] = useState<string | null>(null)
   const [now, setNow] = useState(Date.now())
@@ -136,6 +151,9 @@ export function QuickTopUpSheet({
     setTon(null)
     setStars(null)
     setCard(null)
+    setManual(null)
+    setManualRef('')
+    setManualSubmitted(false)
     setCardExpiresAt(null)
     setCardNote(null)
   }, [open, me.wallet, totalToman, gateways])
@@ -229,6 +247,10 @@ export function QuickTopUpSheet({
       } else if (selected === 'card') {
         setCard(await api.startCardDeposit(chargeAmount))
         setCardExpiresAt(Date.now() + 30 * 60 * 1000)
+      } else if (selected === 'manual') {
+        setManual(await api.startManualCardDeposit(chargeAmount))
+        setManualSubmitted(false)
+        setManualRef('')
       } else {
         setCard(await api.startTetraPayDeposit(chargeAmount))
         setCardExpiresAt(Date.now() + 30 * 60 * 1000)
@@ -239,6 +261,43 @@ export function QuickTopUpSheet({
       toast((e as Error).message, 'error')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function submitManual() {
+    if (!manual || checking) return
+    setChecking(true)
+    try {
+      await api.submitManualCardReceipt(manual.transactionId, manualRef.trim())
+      setManualSubmitted(true)
+      toast('درخواستت برای تایید مالک ارسال شد!', 'success')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  async function checkManual() {
+    if (!manual || checking) return
+    setChecking(true)
+    try {
+      const r = await api.checkDeposit(manual.transactionId)
+      if (!aliveRef.current) return
+      if (r.paid) {
+        await finishAndOrder()
+      } else if (r.status === 'failed') {
+        setManual(null)
+        setManualSubmitted(false)
+        setStage('choose')
+        toast(r.note || 'درخواستت رد شد.', 'error')
+      } else {
+        toast(r.note || 'هنوز توسط مالک بررسی نشده؛ پس از تایید، ربات بهت پیام می‌ده.', 'info')
+      }
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      if (aliveRef.current) setChecking(false)
     }
   }
 
@@ -521,6 +580,62 @@ export function QuickTopUpSheet({
                 تغییر روش پرداخت
               </Button>
             </div>
+          </>
+        )}
+
+        {/* STAGE 2: Manual Card-to-Card */}
+        {stage === 'pay' && selected === 'manual' && manual && (
+          <>
+            <p className="sheet-desc">
+              {manualSubmitted
+                ? 'درخواستت برای تایید مالک ارسال شد. به‌محض تایید روی دکمه زیر بزن تا سفارش تکمیل بشه.'
+                : 'بدون کارمزد ولی با کمی تاخیر احتمالی — مبلغ دقیق رو به کارت زیر واریز کن:'}
+            </p>
+            <div className="card">
+              <CopyCell label="شماره کارت" value={manual.cardNumber} ltr mono toastText="شماره کارت کپی شد" />
+              <div className="row">
+                <div className="row-body"><span className="row-title">به نام</span></div>
+                <span className="row-value">{manual.cardHolder}</span>
+              </div>
+              {manual.cardBank && (
+                <div className="row">
+                  <div className="row-body"><span className="row-title">بانک</span></div>
+                  <span className="row-value">{manual.cardBank}</span>
+                </div>
+              )}
+              <CopyCell label="مبلغ دقیق" value={String(manual.priceToman)} display={toman(manual.priceToman)} toastText="مبلغ کپی شد" />
+            </div>
+
+            {!manualSubmitted ? (
+              <>
+                <Input
+                  size="lg"
+                  className="ltr num"
+                  value={manualRef}
+                  onValueChange={setManualRef}
+                  placeholder="۴ رقم آخر کارت یا کد پیگیری (اختیاری)"
+                  maxLength={40}
+                  clearable
+                />
+                <div className="sheet-actions">
+                  <Button variant="filled" size="lg" className="btn-full" loading={checking} onClick={submitManual}>
+                    واریز کردم، ارسال برای تایید مالک
+                  </Button>
+                  <Button variant="glass" size="lg" className="btn-full" onClick={() => setStage('choose')}>
+                    تغییر روش پرداخت
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="sheet-actions">
+                <Button variant="filled" size="lg" className="btn-full" loading={checking} onClick={checkManual}>
+                  بررسی تایید و تکمیل سفارش
+                </Button>
+                <Button variant="glass" size="lg" className="btn-full" onClick={() => onOpenChange(false)}>
+                  بستن (بعداً اطلاع‌رسانی می‌شه)
+                </Button>
+              </div>
+            )}
           </>
         )}
 
