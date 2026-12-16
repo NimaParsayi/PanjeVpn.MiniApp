@@ -1,22 +1,29 @@
-import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { useEffect, useRef, useState } from 'react'
 
-/** Animates a number towards `source` (ease-out). */
-export function useCountUp(source: Ref<number>, ms = 900) {
-  const shown = ref(0)
-  let raf = 0
-  const run = (to: number) => {
-    cancelAnimationFrame(raf)
-    const from = shown.value
-    if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return void (shown.value = to)
+/** Animates a number towards `target` (ease-out quartic). */
+export function useCountUp(target: number, ms = 750) {
+  const [shown, setShown] = useState(target)
+  const shownRef = useRef(target)
+
+  useEffect(() => {
+    const from = shownRef.current
+    if (from === target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      shownRef.current = target
+      setShown(target)
+      return
+    }
+    let raf = 0
     const t0 = performance.now()
     const step = (t: number) => {
       const k = Math.min(1, (t - t0) / ms)
-      shown.value = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 4)))
+      const val = Math.round(from + (target - from) * (1 - Math.pow(1 - k, 4)))
+      shownRef.current = val
+      setShown(val)
       if (k < 1) raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
-  }
-  watch(source, run, { immediate: true })
-  onBeforeUnmount(() => cancelAnimationFrame(raf))
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+
   return shown
 }

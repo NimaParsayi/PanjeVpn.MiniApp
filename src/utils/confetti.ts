@@ -2,7 +2,7 @@
 export function confetti(count = 90) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const cs = getComputedStyle(document.documentElement)
-  const colors = ['--p-button', '--p-link', '--brand-2', '--success-solid', '--warning-solid', '--p-destructive']
+  const colors = ['--p-button', '--p-link', '--success', '--warning', '--p-destructive']
     .map((v) => cs.getPropertyValue(v).trim())
     .filter(Boolean)
 
@@ -44,3 +44,5 @@ export function confetti(count = 90) {
   }
   requestAnimationFrame(tick)
 }
+
+export const celebrate = confetti

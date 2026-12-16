@@ -1,0 +1,61 @@
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { E } from '@/emoji/ids'
+import { useApp } from '@/stores/app'
+import { FIcon } from '@/components/FIcon'
+import { PageTitle } from '@/components/PageTitle'
+import { ToneIcon, type IconTone } from '@/components/ToneIcon'
+
+interface MenuItem {
+  to: string
+  title: string
+  sub: string
+  icon: string
+  tone: IconTone
+  emoji?: string
+}
+
+const ITEMS: MenuItem[] = [
+  { to: '/admin/stats', title: 'آمار و گزارش‌ها', sub: 'کاربران، سرویس‌ها و وضعیت مالی', icon: 'chart', tone: 'primary' },
+  { to: '/admin/charge', title: 'شارژ کیف پول کاربر', sub: 'جستجو و افزایش موجودی', icon: 'wallet', tone: 'success', emoji: E.walletTopUp },
+  { to: '/admin/services', title: 'همه سرویس‌ها', sub: 'جستجو و مشاهده کانفیگ‌های کاربران', icon: 'shieldCheck', tone: 'primary', emoji: E.services },
+  { to: '/admin/plans', title: 'مدیریت پلن‌ها', sub: 'افزودن، ویرایش و حذف پلن‌ها', icon: 'tag', tone: 'primary' },
+  { to: '/admin/telegram-store', title: 'پرمیوم و استارز تلگرام', sub: 'روشن/خاموش، قیمت‌ها و سفارش‌ها', icon: 'star', tone: 'success', emoji: E.stars },
+  { to: '/admin/settings', title: 'تنظیمات ربات و درگاه‌ها', sub: 'برند، پرداخت‌ها و کلیدها', icon: 'settings', tone: 'neutral' },
+  { to: '/admin/admins', title: 'مدیریت ادمین‌ها', sub: 'افزودن و حذف دسترسی ادمین', icon: 'lock', tone: 'danger' },
+  { to: '/admin/resellers', title: 'مدیریت نمایندگان', sub: 'تنظیم پیشوند کانفیگ نمایندگان', icon: 'people', tone: 'success' },
+  { to: '/admin/backups', title: 'بک‌اپ دیتابیس', sub: 'ساخت و ارسال بک‌اپ به تلگرام', icon: 'download', tone: 'primary' },
+  { to: '/admin/broadcast', title: 'پیام همگانی', sub: 'ارسال پیام به تمام کاربران ربات', icon: 'megaphone', tone: 'danger', emoji: E.broadcast },
+]
+
+export default function AdminHubView() {
+  const me = useApp((s) => s.me)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (me && !me.isAdmin) navigate('/', { replace: true })
+  }, [me, navigate])
+
+  if (!me?.isAdmin) return null
+
+  return (
+    <div className="screen">
+      <PageTitle title="پنل مدیریت" subtitle="ابزارهای مدیریت ربات و کاربران" back="/" />
+
+      <div className="card">
+        {ITEMS.map((item) => (
+          <button key={item.to} type="button" className="row row-btn" onClick={() => navigate(item.to)}>
+            <ToneIcon icon={item.icon} tone={item.tone} size={40} emoji={item.emoji} />
+            <div className="row-body">
+              <span className="row-title">{item.title}</span>
+              <span className="row-subtitle">{item.sub}</span>
+            </div>
+            <span className="row-after">
+              <FIcon name="chevronEnd" size={18} />
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}

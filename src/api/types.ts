@@ -18,6 +18,9 @@ export interface Me {
   tetraPayPayments?: boolean
   /** A card payment that was started but isn't settled yet (shown app-wide with a quick "I've paid" button). */
   pendingDeposit?: { transactionId: string; priceToman: number; createdAt: string; expiresAt: string } | null
+  telegramPremiumEnabled?: boolean
+  telegramStarsEnabled?: boolean
+  minDeposits?: { ton: number; stars: number; card: number; tetraPay: number }
 }
 
 export interface Plan {
@@ -120,6 +123,16 @@ export interface Api {
   getAdminSettings(): Promise<AdminSetting[]>
   /** An empty value clears the setting. */
   setAdminSetting(key: string, value: string): Promise<void>
+  // Telegram Premium & Stars Store
+  getPremiumCatalog(): Promise<PremiumCatalog>
+  getStarsCatalog(): Promise<StarsCatalog>
+  getTelegramOrders(): Promise<TelegramOrder[]>
+  createTelegramOrder(input: CreateTelegramOrderInput): Promise<TelegramOrder>
+  getAdminTelegramStore(): Promise<AdminTelegramStore>
+  toggleAdminTelegramStore(product: 'premium' | 'stars'): Promise<{ enabled: boolean }>
+  getAdminTelegramOrders(pendingOnly: boolean, page: number): Promise<TelegramOrdersPage>
+  completeTelegramOrder(id: string): Promise<TelegramOrder>
+  rejectTelegramOrder(id: string): Promise<TelegramOrder>
 }
 
 /** Owners are defined in the server config: always admins, can't be removed from the app. */
@@ -188,7 +201,8 @@ export interface AdminChargeInput { telegramId?: number; username?: string; amou
 
 export type HistoryKind =
   | 'deposit_ton' | 'deposit_stars' | 'deposit_card' | 'admin_charge' | 'deposit'
-  | 'purchase' | 'extend' | 'gift_sent' | 'gift_received' | 'trial' | 'other'
+  | 'purchase' | 'extend' | 'gift_sent' | 'gift_received' | 'trial'
+  | 'tg_premium' | 'tg_stars' | 'refund_tg' | 'other'
 export interface HistoryEntry {
   id: string
   kind: HistoryKind
@@ -201,5 +215,40 @@ export interface HistoryEntry {
   estimated: boolean
 }
 export interface HistoryPage { items: HistoryEntry[]; total: number; page: number; pageSize: number; totalIn: number; totalOut: number }
+
+export type TelegramProductKind = 'premium' | 'stars'
+export type TelegramOrderStatus = 'pending' | 'completed' | 'rejected'
+export interface PremiumPackage { months: number; priceUsdt: number; priceToman: number }
+export interface PremiumCatalog { packages: PremiumPackage[]; tetherRate: number }
+export interface StarsPackage { amount: number; priceUsdt: number; priceToman: number }
+export interface StarsCatalog { packages: StarsPackage[]; per100Usdt: number; tetherRate: number; minStars: number; maxStars: number }
+export interface CreateTelegramOrderInput { productType: TelegramProductKind; quantity: number; targetUsername: string }
+export interface TelegramOrder {
+  id: string
+  code: string
+  productType: TelegramProductKind
+  quantity: number
+  title: string
+  targetUsername: string
+  priceUsdt: number
+  priceToman: number
+  status: TelegramOrderStatus
+  createdAt: string
+  processedAt: string | null
+  buyerTelegramId?: number | null
+  buyerUsername?: string | null
+}
+export interface TelegramOrdersPage { items: TelegramOrder[]; total: number; page: number; pageSize: number }
+export interface AdminTelegramStore {
+  premiumEnabled: boolean
+  starsEnabled: boolean
+  tetherRate: number | null
+  pendingCount: number
+  premium1mUsdt: number | null
+  premium3mUsdt: number | null
+  premium6mUsdt: number | null
+  premium12mUsdt: number | null
+  stars100Usdt: number | null
+}
 
 export class ApiError extends Error {}

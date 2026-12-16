@@ -1,4 +1,4 @@
-import type { AdminInfo, AdminPlan, AdminSetting, BackupFile, Api, Gift, Me, Plan, ResellerInfo, UserService } from './types'
+import type { AdminInfo, AdminPlan, AdminSetting, BackupFile, Api, Gift, Me, Plan, ResellerInfo, TelegramOrder, UserService } from './types'
 import { ApiError } from './types'
 import { totalPrice } from '@/utils/pricing'
 import { tgUser } from '@/telegram/webapp'
@@ -13,13 +13,16 @@ const me: Me = {
   username: tgUser?.username ?? 'panje_user',
   displayName: tgUser?.first_name ?? 'کاربر پنجه',
   wallet: 1_250_000,
-  isAdmin: new URLSearchParams(location.search).has('admin'),
+  isAdmin: !new URLSearchParams(location.search).has('user'),
   isReseller: new URLSearchParams(location.search).has('reseller'),
   resellerTitle: 'Nima',
   brandName: 'پنجه',
   brandEmojiId: '5280639613004685879',
   cardPayments: true,
   tetraPayPayments: true,
+  telegramPremiumEnabled: true,
+  telegramStarsEnabled: true,
+  minDeposits: { ton: 100_000, stars: 50_000, card: 200_000, tetraPay: 50_000 },
   pendingDeposit: new URLSearchParams(location.search).has('pending') ? { transactionId: 'cdemo', priceToman: 500_000, createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 30 * 6e4).toISOString() } : null,
 }
 
@@ -111,6 +114,10 @@ const adminSettings: AdminSetting[] = [
   { key: 'ton.wallet', title: 'آدرس کیف پول TON', group: 'TON', secret: false, hint: null, isSet: true, preview: 'EQAeo-MyoVjI5XCQJwojG4oiY89ByzLT7iaovCrWqSPOivez' },
   { key: 'support.username', title: 'آیدی پشتیبانی', group: 'عمومی', secret: false, hint: 'بدون @، مثال: MySupport', isSet: true, preview: 'FiaSupport' },
   { key: 'trial.gb', title: 'حجم سرویس تست (گیگ)', group: 'عمومی', secret: false, hint: 'یه عدد، مثلاً 1', isSet: true, preview: '1' },
+  { key: 'deposit.min.tetrapay', title: 'حداقل شارژ تتراپی (تومان)', group: 'حداقل شارژ درگاه‌ها', secret: false, hint: 'پیش‌فرض 200000 تومان', isSet: true, preview: '50000' },
+  { key: 'deposit.min.card', title: 'حداقل شارژ کارت‌به‌کارت تون‌پیز (تومان)', group: 'حداقل شارژ درگاه‌ها', secret: false, hint: 'پیش‌فرض 200000 تومان', isSet: true, preview: '200000' },
+  { key: 'deposit.min.ton', title: 'حداقل شارژ TON (تومان)', group: 'حداقل شارژ درگاه‌ها', secret: false, hint: 'پیش‌فرض 200000 تومان', isSet: true, preview: '100000' },
+  { key: 'deposit.min.stars', title: 'حداقل شارژ استارز (تومان)', group: 'حداقل شارژ درگاه‌ها', secret: false, hint: 'پیش‌فرض 200000 تومان', isSet: true, preview: '50000' },
 ]
 
 const adminPlans: AdminPlan[] = [
@@ -302,6 +309,16 @@ export const mockApi: Api = {
   sendBackup: async () => wait({ sent: true, reason: null }, 600),
   getAdminSettings: () => wait(adminSettings.map((x) => ({ ...x }))),
   async setAdminSetting(key, value) {
+    const num = value.trim() ? Number(value.trim()) : null
+    if (key === 'tg.premium.1m.usdt') { mockTgStore.m1 = num; return wait(undefined, 300) }
+    if (key === 'tg.premium.3m.usdt') { mockTgStore.m3 = num; return wait(undefined, 300) }
+    if (key === 'tg.premium.6m.usdt') { mockTgStore.m6 = num; return wait(undefined, 300) }
+    if (key === 'tg.premium.12m.usdt') { mockTgStore.m12 = num; return wait(undefined, 300) }
+    if (key === 'tg.stars.100.usdt') { mockTgStore.stars100 = num; return wait(undefined, 300) }
+    if (key === 'deposit.min.ton' && me.minDeposits) me.minDeposits.ton = num || 200_000
+    if (key === 'deposit.min.stars' && me.minDeposits) me.minDeposits.stars = num || 200_000
+    if (key === 'deposit.min.card' && me.minDeposits) me.minDeposits.card = num || 200_000
+    if (key === 'deposit.min.tetrapay' && me.minDeposits) me.minDeposits.tetraPay = num || 200_000
     const s = adminSettings.find((x) => x.key === key)
     if (!s) throw new ApiError('تنظیم ناشناخته است.')
     s.isSet = !!value.trim()
@@ -323,4 +340,150 @@ export const mockApi: Api = {
   },
 
   sendBulkMessage: async () => wait({ total: 1280, success: 1243, failed: 37 }, 1800),
+
+  // ── Telegram Premium & Stars Store (mock) ─────────────────────────────
+  async getPremiumCatalog() {
+    if (!me.telegramPremiumEnabled) throw new ApiError('فروش پرمیوم تلگرام فعلاً غیرفعاله.')
+    const rate = mockTgStore.tetherRate
+    const packages = ([
+      [1, mockTgStore.m1],
+      [3, mockTgStore.m3],
+      [6, mockTgStore.m6],
+      [12, mockTgStore.m12],
+    ] as [number, number | null][])
+      .filter(([, u]) => u != null && u > 0)
+      .map(([months, priceUsdt]) => ({
+        months,
+        priceUsdt: priceUsdt!,
+        priceToman: Math.ceil((priceUsdt! * rate) / 1000) * 1000,
+      }))
+    return wait({ packages, tetherRate: rate }, 300)
+  },
+  async getStarsCatalog() {
+    if (!me.telegramStarsEnabled) throw new ApiError('فروش استارز تلگرام فعلاً غیرفعاله.')
+    const rate = mockTgStore.tetherRate
+    const per100 = mockTgStore.stars100 ?? 1.8
+    const presets = [50, 100, 150, 250, 500, 1000, 2500, 5000]
+    const packages = presets.map((amount) => {
+      const priceUsdt = Math.round(((per100 * amount) / 100) * 10000) / 10000
+      return { amount, priceUsdt, priceToman: Math.ceil((priceUsdt * rate) / 1000) * 1000 }
+    })
+    return wait({ packages, per100Usdt: per100, tetherRate: rate, minStars: 50, maxStars: 100_000 }, 300)
+  },
+  getTelegramOrders: () => wait(mockTgOrders.map((o) => ({ ...o })), 250),
+  async createTelegramOrder({ productType, quantity, targetUsername }) {
+    const clean = targetUsername.trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^t\.me\//i, '').replace(/^@/, '').replace(/\/$/, '')
+    if (!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(clean))
+      throw new ApiError('یوزرنیم تلگرام معتبر نیست. باید با حرف انگلیسی شروع بشه و بین ۴ تا ۳۲ کاراکتر باشه.')
+    let priceUsdt = 0
+    if (productType === 'premium') {
+      const map: Record<number, number | null> = { 1: mockTgStore.m1, 3: mockTgStore.m3, 6: mockTgStore.m6, 12: mockTgStore.m12 }
+      priceUsdt = map[quantity] ?? 0
+      if (!priceUsdt) throw new ApiError('این پلن پرمیوم فعال نیست.')
+    } else {
+      if (quantity < 50 || quantity > 100_000) throw new ApiError('تعداد استارز باید بین ۵۰ تا ۱۰۰,۰۰۰ باشه.')
+      priceUsdt = Math.round((((mockTgStore.stars100 ?? 1.8) * quantity) / 100) * 10000) / 10000
+    }
+    const priceToman = Math.ceil((priceUsdt * mockTgStore.tetherRate) / 1000) * 1000
+    charge(priceToman)
+    const id = `tg-${rid()}`
+    const order: TelegramOrder = {
+      id,
+      code: id.slice(-8).toUpperCase(),
+      productType,
+      quantity,
+      title: productType === 'premium' ? `پرمیوم تلگرام ${quantity} ماهه` : `${quantity.toLocaleString('en-US')} استارز تلگرام`,
+      targetUsername: clean,
+      priceUsdt,
+      priceToman,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      processedAt: null,
+      buyerTelegramId: me.telegramId,
+      buyerUsername: me.username ?? null,
+    }
+    mockTgOrders.unshift(order)
+    return wait({ ...order }, 550)
+  },
+  getAdminTelegramStore: () =>
+    wait({
+      premiumEnabled: !!me.telegramPremiumEnabled,
+      starsEnabled: !!me.telegramStarsEnabled,
+      tetherRate: mockTgStore.tetherRate,
+      pendingCount: mockTgOrders.filter((o) => o.status === 'pending').length,
+      premium1mUsdt: mockTgStore.m1,
+      premium3mUsdt: mockTgStore.m3,
+      premium6mUsdt: mockTgStore.m6,
+      premium12mUsdt: mockTgStore.m12,
+      stars100Usdt: mockTgStore.stars100,
+    }, 250),
+  async toggleAdminTelegramStore(product) {
+    if (product === 'premium') {
+      me.telegramPremiumEnabled = !me.telegramPremiumEnabled
+      return wait({ enabled: me.telegramPremiumEnabled }, 250)
+    }
+    me.telegramStarsEnabled = !me.telegramStarsEnabled
+    return wait({ enabled: me.telegramStarsEnabled }, 250)
+  },
+  getAdminTelegramOrders(pendingOnly, page) {
+    const filtered = pendingOnly ? mockTgOrders.filter((o) => o.status === 'pending') : mockTgOrders
+    return wait({ items: filtered.slice((page - 1) * 15, page * 15).map((o) => ({ ...o })), total: filtered.length, page, pageSize: 15 }, 250)
+  },
+  async completeTelegramOrder(id) {
+    const o = mockTgOrders.find((x) => x.id === id)
+    if (!o || o.status !== 'pending') throw new ApiError('این سفارش قبلاً تعیین تکلیف شده.')
+    o.status = 'completed'
+    o.processedAt = new Date().toISOString()
+    return wait({ ...o }, 400)
+  },
+  async rejectTelegramOrder(id) {
+    const o = mockTgOrders.find((x) => x.id === id)
+    if (!o || o.status !== 'pending') throw new ApiError('این سفارش قبلاً تعیین تکلیف شده.')
+    o.status = 'rejected'
+    o.processedAt = new Date().toISOString()
+    if (o.buyerTelegramId === me.telegramId) me.wallet += o.priceToman
+    return wait({ ...o }, 400)
+  },
 }
+
+const mockTgStore = {
+  tetherRate: 88_500,
+  m1: 4.5 as number | null,
+  m3: 13.5 as number | null,
+  m6: 18 as number | null,
+  m12: 32 as number | null,
+  stars100: 1.8 as number | null,
+}
+
+const mockTgOrders: TelegramOrder[] = [
+  {
+    id: 'tg-demo-1',
+    code: 'A4F9C21B',
+    productType: 'premium',
+    quantity: 3,
+    title: 'پرمیوم تلگرام 3 ماهه',
+    targetUsername: 'panje_user',
+    priceUsdt: 13.5,
+    priceToman: 1_195_000,
+    status: 'pending',
+    createdAt: hoursAgo(0.4),
+    processedAt: null,
+    buyerTelegramId: 123456789,
+    buyerUsername: 'panje_user',
+  },
+  {
+    id: 'tg-demo-2',
+    code: 'B71E8D04',
+    productType: 'stars',
+    quantity: 250,
+    title: '250 استارز تلگرام',
+    targetUsername: 'nima_dev',
+    priceUsdt: 4.5,
+    priceToman: 399_000,
+    status: 'completed',
+    createdAt: hoursAgo(14),
+    processedAt: hoursAgo(13.2),
+    buyerTelegramId: 555000037,
+    buyerUsername: 'user_1',
+  },
+]

@@ -70,6 +70,16 @@ export function createHttpApi(base: string): Api {
     getAdminPlans: () => call('GET', '/admin/plans'),
     saveAdminPlan: (id, input) => (id ? call('PUT', `/admin/plans/${id}`, input) : call('POST', '/admin/plans', input)),
     async deleteAdminPlan(id) { await call('DELETE', `/admin/plans/${id}`) },
+    getPremiumCatalog: () => call('GET', '/telegram-store/premium'),
+    getStarsCatalog: () => call('GET', '/telegram-store/stars'),
+    getTelegramOrders: () => call('GET', '/telegram-store/orders'),
+    createTelegramOrder: (input) => call('POST', '/telegram-store/orders', input),
+    getAdminTelegramStore: () => call('GET', '/admin/telegram-store'),
+    toggleAdminTelegramStore: (product) => call('POST', '/admin/telegram-store/toggle', { product }),
+    getAdminTelegramOrders: (pendingOnly, page) =>
+      call('GET', `/admin/telegram-store/orders?pendingOnly=${pendingOnly}&page=${page}`),
+    completeTelegramOrder: (id) => call('POST', `/admin/telegram-store/orders/${id}/complete`),
+    rejectTelegramOrder: (id) => call('POST', `/admin/telegram-store/orders/${id}/reject`),
     async getEmoji(id) {
       try {
         const res = await fetch(`${base.replace(/\/$/, '')}/emoji/${encodeURIComponent(id)}`, { headers: { Authorization: `tma ${initData}` } })
