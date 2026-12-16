@@ -37,7 +37,7 @@ export function RtlSegmented({
 
   const reversed = [...items].reverse().map((item) => ({
     ...item,
-    label: <span dir="rtl">{item.label}</span>,
+    label: <span dir="rtl" className="seg-rtl-wrap">{item.label}</span>,
   }))
 
   return (
@@ -49,9 +49,10 @@ export function RtlSegmented({
         onValueChange={onValueChange}
         items={reversed}
         style={
-          tabWidth
-            ? ({ '--lg-tab-width': `${tabWidth}px` } as CSSProperties)
-            : undefined
+          {
+            ...(tabWidth ? { '--lg-tab-width': `${tabWidth}px` } : {}),
+            ...(size === 'lg' ? { '--lg-tab-height': '44px' } : {}),
+          } as CSSProperties
         }
       />
     </div>

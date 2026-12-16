@@ -126,7 +126,7 @@ export default function ServicesView() {
               value: 'vpn',
               label: (
                 <span className="seg-lbl">
-                  <TgEmoji id={E.services} fallback="shieldCheck" size={16} />
+                  <TgEmoji id={E.services} fallback="shieldCheck" size={20} />
                   <span>سرویس‌های VPN</span>
                 </span>
               ),
@@ -135,7 +135,7 @@ export default function ServicesView() {
               value: 'telegram',
               label: (
                 <span className="seg-lbl">
-                  <TgEmoji id={E.stars} fallback="star" size={16} />
+                  <TgEmoji id={E.stars} fallback="star" size={20} />
                   <span>سفارش‌های تلگرام{pendingCount ? ` (${fa(pendingCount)})` : ''}</span>
                 </span>
               ),

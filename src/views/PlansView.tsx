@@ -30,8 +30,8 @@ export default function PlansView() {
         value: 'vpn',
         label: (
           <span className="seg-lbl">
-            <TgEmoji id={E.services} fallback="shieldCheck" size={16} />
-            <span>سرویس VPN</span>
+            <TgEmoji id={E.services} fallback="shieldCheck" size={20} />
+            <span>VPN</span>
           </span>
         ),
       },
@@ -41,7 +41,7 @@ export default function PlansView() {
         value: 'premium',
         label: (
           <span className="seg-lbl">
-            <TgEmoji id={E.rocket} fallback="sparkle" size={16} />
+            <TgEmoji id={E.rocket} fallback="sparkle" size={20} />
             <span>پرمیوم</span>
           </span>
         ),
@@ -52,7 +52,7 @@ export default function PlansView() {
         value: 'stars',
         label: (
           <span className="seg-lbl">
-            <TgEmoji id={E.stars} fallback="star" size={16} />
+            <TgEmoji id={E.stars} fallback="star" size={20} />
             <span>استارز</span>
           </span>
         ),

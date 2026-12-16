@@ -36,14 +36,14 @@ export function AppTabbar() {
         onValueChange={onSelect}
         style={
           {
-            '--lg-tab-width': 'min(84px, calc((100vw - 40px) / 4))',
-            '--lg-tab-height': '54px',
+            '--lg-tab-width': 'min(92px, calc((100vw - 32px) / 4))',
+            '--lg-tab-height': '62px',
           } as CSSProperties
         }
         items={ltrTabs.map((t) => ({
           value: t.to,
           label: <span dir="rtl">{t.label}</span>,
-          icon: <TgEmoji id={t.emoji} fallback={t.icon} size={22} play={plays[t.to] ?? 0} />,
+          icon: <TgEmoji id={t.emoji} fallback={t.icon} size={28} play={plays[t.to] ?? 0} />,
         }))}
       />
     </div>
