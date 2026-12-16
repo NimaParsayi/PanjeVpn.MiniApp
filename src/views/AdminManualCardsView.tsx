@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button } from 'glisse'
+import { Button, Sheet } from 'glisse'
 import { api, type ManualCardPending } from '@/api'
 import { useApp } from '@/stores/app'
 import { useUi } from '@/stores/ui'
@@ -9,6 +9,53 @@ import { ConfirmSheet } from '@/components/ConfirmSheet'
 import { FIcon } from '@/components/FIcon'
 import { PageTitle } from '@/components/PageTitle'
 import { Tag } from '@/components/Tag'
+
+function ReceiptThumb({ txId, onZoom }: { txId: string; onZoom: (url: string) => void }) {
+  const [url, setUrl] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    let created: string | null = null
+    api.getManualCardReceipt(txId).then((blob) => {
+      if (!alive) return
+      if (blob) {
+        created = URL.createObjectURL(blob)
+        setUrl(created)
+      }
+      setLoaded(true)
+    })
+    return () => {
+      alive = false
+      if (created) URL.revokeObjectURL(created)
+    }
+  }, [txId])
+
+  if (!loaded) return <div className="skeleton" style={{ height: 140, borderRadius: 14 }} />
+  if (!url) return <div style={{ fontSize: 12.5, color: 'var(--p-hint)' }}>تصویر رسید در دسترس نیست.</div>
+
+  return (
+    <button
+      type="button"
+      onClick={() => onZoom(url)}
+      style={{
+        border: '1px solid var(--border-subtle)',
+        borderRadius: 14,
+        overflow: 'hidden',
+        padding: 0,
+        background: 'color-mix(in srgb, var(--p-text) 5%, transparent)',
+        cursor: 'pointer',
+        width: '100%',
+      }}
+    >
+      <img
+        src={url}
+        alt="رسید واریز"
+        style={{ width: '100%', maxHeight: 220, objectFit: 'contain', display: 'block' }}
+      />
+    </button>
+  )
+}
 
 export default function AdminManualCardsView() {
   const me = useApp((s) => s.me)
@@ -19,6 +66,7 @@ export default function AdminManualCardsView() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [action, setAction] = useState<{ item: ManualCardPending; kind: 'approve' | 'reject' } | null>(null)
+  const [zoomUrl, setZoomUrl] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
@@ -67,7 +115,7 @@ export default function AdminManualCardsView() {
     <div className="screen">
       <PageTitle
         title="تایید کارت‌به‌کارت (فقط مالک)"
-        subtitle={items.length ? `${fa(items.length)} درخواست در انتظار` : 'بررسی و تایید واریزهای مستقیم'}
+        subtitle={items.length ? `${fa(items.length)} رسید در انتظار` : 'بررسی رسیدهای واریز مستقیم'}
         back="/admin"
         trailing={
           <Button
@@ -107,17 +155,12 @@ export default function AdminManualCardsView() {
                 <span className="ltr" style={{ color: 'var(--p-text)', fontWeight: 500 }}>
                   {item.buyerUsername ? `@${item.buyerUsername}` : item.buyerTelegramId}
                 </span>{' '}
-                (<span className="ltr num">{item.buyerTelegramId}</span>)
+                (<span className="ltr num">{item.buyerTelegramId}</span>) ·{' '}
+                <span className="num">{date(item.createdAt)} {timeOfDay(item.createdAt)}</span>
               </div>
-              {item.reference && (
-                <div style={{ fontSize: 13, color: 'var(--p-hint)' }}>
-                  کد پیگیری / ۴ رقم آخر:{' '}
-                  <span className="ltr mono" style={{ color: 'var(--p-text)', fontWeight: 600 }}>{item.reference}</span>
-                </div>
-              )}
-              <div className="num" style={{ fontSize: 11.5, color: 'var(--p-hint)' }}>
-                {date(item.createdAt)} · {timeOfDay(item.createdAt)}
-              </div>
+
+              <ReceiptThumb txId={item.transactionId} onZoom={setZoomUrl} />
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <Button
                   variant="filled"
@@ -142,10 +185,30 @@ export default function AdminManualCardsView() {
         </div>
       ) : (
         <div className="card empty-state">
-          <div className="empty-title">درخواست کارت‌به‌کارت در انتظاری نیست</div>
+          <div className="empty-title">رسید کارت‌به‌کارت در انتظاری نیست</div>
           <div className="empty-desc">برای فعال‌سازی یا تغییر شماره کارت، از بخش «تنظیمات ربات و درگاه‌ها» اقدام کن.</div>
         </div>
       )}
+
+      <Sheet
+        open={!!zoomUrl}
+        onOpenChange={(o) => {
+          if (!o) setZoomUrl(null)
+        }}
+        handle
+        closeButton
+        title="تصویر رسید واریز"
+      >
+        {zoomUrl && (
+          <div className="sheet-content">
+            <img
+              src={zoomUrl}
+              alt="رسید واریز"
+              style={{ width: '100%', maxHeight: '72vh', objectFit: 'contain', borderRadius: 14 }}
+            />
+          </div>
+        )}
+      </Sheet>
 
       <ConfirmSheet
         open={!!action}

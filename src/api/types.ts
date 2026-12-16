@@ -99,7 +99,7 @@ export interface Api {
   startCardDeposit(priceToman: number): Promise<CardDeposit>
   startTetraPayDeposit(priceToman: number): Promise<CardDeposit>
   startManualCardDeposit(priceToman: number): Promise<ManualCardDeposit>
-  submitManualCardReceipt(transactionId: string, reference: string): Promise<void>
+  submitManualCardReceipt(transactionId: string, receipt: File): Promise<void>
   startStarsDeposit(priceToman: number): Promise<StarsDeposit>
   createGift(amount: number): Promise<Gift>
   sendBulkMessage(text: string): Promise<BulkResult>
@@ -142,6 +142,7 @@ export interface Api {
   completeTelegramOrder(id: string): Promise<TelegramOrder>
   rejectTelegramOrder(id: string): Promise<TelegramOrder>
   getAdminManualCards(): Promise<ManualCardPending[]>
+  getManualCardReceipt(id: string): Promise<Blob | null>
   approveManualCard(id: string): Promise<void>
   rejectManualCard(id: string): Promise<void>
 }

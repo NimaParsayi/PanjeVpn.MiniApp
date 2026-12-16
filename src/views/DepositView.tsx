@@ -11,6 +11,7 @@ import { asciiDigits, compactToman, countdown, fa, faDigits, shortAddress, toman
 import { CopyCell } from '@/components/CopyCell'
 import { FIcon } from '@/components/FIcon'
 import { PageTitle } from '@/components/PageTitle'
+import { ReceiptPicker } from '@/components/ReceiptPicker'
 import { Tag } from '@/components/Tag'
 import { TgEmoji } from '@/components/TgEmoji'
 
@@ -49,7 +50,7 @@ export default function DepositView() {
   const [stars, setStars] = useState<StarsDeposit | null>(null)
   const [card, setCard] = useState<CardDeposit | null>(null)
   const [manual, setManual] = useState<ManualCardDeposit | null>(null)
-  const [manualRef, setManualRef] = useState('')
+  const [manualFile, setManualFile] = useState<File | null>(null)
   const [manualSubmitted, setManualSubmitted] = useState(false)
   const [cardExpiresAt, setCardExpiresAt] = useState<number | null>(null)
   const [cardNote, setCardNote] = useState<string | null>(null)
@@ -72,7 +73,7 @@ export default function DepositView() {
     setStars(null)
     setCard(null)
     setManual(null)
-    setManualRef('')
+    setManualFile(null)
     setManualSubmitted(false)
     setCardExpiresAt(null)
     setCardNote(null)
@@ -174,7 +175,7 @@ export default function DepositView() {
         const res = await api.startManualCardDeposit(finalAmount)
         setManual(res)
         setManualSubmitted(false)
-        setManualRef('')
+        setManualFile(null)
       } else {
         const res = await api.startTetraPayDeposit(finalAmount)
         setCard(res)
@@ -190,12 +191,12 @@ export default function DepositView() {
   }
 
   async function submitManual() {
-    if (!manual || checking) return
+    if (!manual || !manualFile || checking) return
     setChecking(true)
     try {
-      await api.submitManualCardReceipt(manual.transactionId, manualRef.trim())
+      await api.submitManualCardReceipt(manual.transactionId, manualFile)
       setManualSubmitted(true)
-      toast('درخواستت برای تایید مالک ارسال شد!', 'success')
+      toast('رسیدت برای تایید مالک ارسال شد!', 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -561,23 +562,16 @@ export default function DepositView() {
 
           {!manualSubmitted ? (
             <>
-              <div className="card">
-                <div className="field">
-                  <label className="field-label">۴ رقم آخر کارت یا کد پیگیری (اختیاری)</label>
-                  <Input
-                    size="lg"
-                    className="ltr num"
-                    value={manualRef}
-                    onValueChange={setManualRef}
-                    placeholder="مثلاً 7482"
-                    maxLength={40}
-                    clearable
-                  />
-                  <span className="field-hint">برای تایید سریع‌تر توسط مالک می‌تونی ۴ رقم آخر کارتت یا کد پیگیری رو وارد کنی.</span>
-                </div>
-              </div>
-              <Button variant="filled" size="lg" className="btn-full" loading={checking} onClick={submitManual}>
-                واریز کردم، ارسال برای تایید مالک
+              <ReceiptPicker file={manualFile} onChange={setManualFile} />
+              <Button
+                variant="filled"
+                size="lg"
+                className="btn-full"
+                disabled={!manualFile || checking}
+                loading={checking}
+                onClick={submitManual}
+              >
+                ارسال رسید برای تایید مالک
               </Button>
             </>
           ) : (

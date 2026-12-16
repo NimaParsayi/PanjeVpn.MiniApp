@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Input, Sheet, Switch } from 'glisse'
+import { Button, Sheet, Switch } from 'glisse'
 import { api, type CardDeposit, type ManualCardDeposit, type StarsDeposit, type TonDeposit } from '@/api'
 import { E } from '@/emoji/ids'
 import { useApp } from '@/stores/app'
@@ -8,6 +8,7 @@ import { haptic, openInvoice, openLink } from '@/telegram/webapp'
 import { countdown, fa, shortAddress, toman } from '@/utils/format'
 import { CopyCell } from './CopyCell'
 import { FIcon } from './FIcon'
+import { ReceiptPicker } from './ReceiptPicker'
 import { Tag } from './Tag'
 import { TgEmoji } from './TgEmoji'
 import { ToneIcon, type IconTone } from './ToneIcon'
@@ -119,7 +120,7 @@ export function QuickTopUpSheet({
   const [stars, setStars] = useState<StarsDeposit | null>(null)
   const [card, setCard] = useState<CardDeposit | null>(null)
   const [manual, setManual] = useState<ManualCardDeposit | null>(null)
-  const [manualRef, setManualRef] = useState('')
+  const [manualFile, setManualFile] = useState<File | null>(null)
   const [manualSubmitted, setManualSubmitted] = useState(false)
   const [cardExpiresAt, setCardExpiresAt] = useState<number | null>(null)
   const [cardNote, setCardNote] = useState<string | null>(null)
@@ -152,7 +153,7 @@ export function QuickTopUpSheet({
     setStars(null)
     setCard(null)
     setManual(null)
-    setManualRef('')
+    setManualFile(null)
     setManualSubmitted(false)
     setCardExpiresAt(null)
     setCardNote(null)
@@ -250,7 +251,7 @@ export function QuickTopUpSheet({
       } else if (selected === 'manual') {
         setManual(await api.startManualCardDeposit(chargeAmount))
         setManualSubmitted(false)
-        setManualRef('')
+        setManualFile(null)
       } else {
         setCard(await api.startTetraPayDeposit(chargeAmount))
         setCardExpiresAt(Date.now() + 30 * 60 * 1000)
@@ -265,12 +266,12 @@ export function QuickTopUpSheet({
   }
 
   async function submitManual() {
-    if (!manual || checking) return
+    if (!manual || !manualFile || checking) return
     setChecking(true)
     try {
-      await api.submitManualCardReceipt(manual.transactionId, manualRef.trim())
+      await api.submitManualCardReceipt(manual.transactionId, manualFile)
       setManualSubmitted(true)
-      toast('درخواستت برای تایید مالک ارسال شد!', 'success')
+      toast('رسیدت برای تایید مالک ارسال شد!', 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -608,18 +609,17 @@ export function QuickTopUpSheet({
 
             {!manualSubmitted ? (
               <>
-                <Input
-                  size="lg"
-                  className="ltr num"
-                  value={manualRef}
-                  onValueChange={setManualRef}
-                  placeholder="۴ رقم آخر کارت یا کد پیگیری (اختیاری)"
-                  maxLength={40}
-                  clearable
-                />
+                <ReceiptPicker file={manualFile} onChange={setManualFile} />
                 <div className="sheet-actions">
-                  <Button variant="filled" size="lg" className="btn-full" loading={checking} onClick={submitManual}>
-                    واریز کردم، ارسال برای تایید مالک
+                  <Button
+                    variant="filled"
+                    size="lg"
+                    className="btn-full"
+                    disabled={!manualFile || checking}
+                    loading={checking}
+                    onClick={submitManual}
+                  >
+                    ارسال رسید برای تایید مالک
                   </Button>
                   <Button variant="glass" size="lg" className="btn-full" onClick={() => setStage('choose')}>
                     تغییر روش پرداخت

@@ -456,13 +456,14 @@ export const mockApi: Api = {
       expiresAt: new Date(Date.now() + 2 * 36e5).toISOString(),
     }, 350)
   },
-  async submitManualCardReceipt(transactionId, reference) {
+  async submitManualCardReceipt(transactionId, receipt) {
     const d = deposits.get(transactionId)
+    mockReceiptBlobs.set(transactionId, receipt)
     if (d && !mockManualCards.some((x) => x.transactionId === transactionId)) {
       mockManualCards.unshift({
         transactionId,
         priceToman: d.amount,
-        reference: reference || null,
+        reference: null,
         createdAt: new Date().toISOString(),
         buyerTelegramId: me.telegramId,
         buyerUsername: me.username ?? null,
@@ -471,6 +472,7 @@ export const mockApi: Api = {
     return wait(undefined, 350)
   },
   getAdminManualCards: () => wait(mockManualCards.map((x) => ({ ...x })), 250),
+  getManualCardReceipt: (id) => wait(mockReceiptBlobs.get(id) ?? null, 150),
   async approveManualCard(id) {
     const i = mockManualCards.findIndex((x) => x.transactionId === id)
     if (i >= 0) {
@@ -506,6 +508,7 @@ const mockTgStore = {
   stars100: 1.8 as number | null,
 }
 
+const mockReceiptBlobs = new Map<string, Blob>()
 const mockManualCards: ManualCardPending[] = [
   {
     transactionId: 'mc-demo-1',

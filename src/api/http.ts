@@ -41,7 +41,25 @@ export function createHttpApi(base: string): Api {
     startCardDeposit: (priceToman) => call('POST', '/deposits/card', { priceToman }),
     startTetraPayDeposit: (priceToman) => call('POST', '/deposits/tetrapay', { priceToman }),
     startManualCardDeposit: (priceToman) => call('POST', '/deposits/manual-card', { priceToman }),
-    async submitManualCardReceipt(id, reference) { await call('POST', `/deposits/manual-card/${id}/submit`, { reference }) },
+    async submitManualCardReceipt(id, receipt) {
+      const fd = new FormData()
+      fd.append('receipt', receipt)
+      let res: Response
+      try {
+        res = await fetch(`${base.replace(/\/$/, '')}/deposits/manual-card/${id}/submit`, {
+          method: 'POST',
+          headers: { Authorization: `tma ${initData}` },
+          body: fd,
+        })
+      } catch {
+        throw new ApiError('اتصال به سرور برقرار نشد، اینترنتت رو چک کن.')
+      }
+      if (!res.ok) {
+        let msg = 'ارسال رسید ناموفق بود'
+        try { msg = (await res.json()).message ?? msg } catch { /* ignore */ }
+        throw new ApiError(msg)
+      }
+    },
     startStarsDeposit: (priceToman) => call('POST', '/deposits/stars', { priceToman }),
     createGift: (amount) => call('POST', '/gifts', { amount }),
     sendBulkMessage: (text) => call('POST', '/admin/bulk-message', { text }),
@@ -84,6 +102,16 @@ export function createHttpApi(base: string): Api {
     completeTelegramOrder: (id) => call('POST', `/admin/telegram-store/orders/${id}/complete`),
     rejectTelegramOrder: (id) => call('POST', `/admin/telegram-store/orders/${id}/reject`),
     getAdminManualCards: () => call('GET', '/admin/manual-cards'),
+    async getManualCardReceipt(id) {
+      try {
+        const res = await fetch(`${base.replace(/\/$/, '')}/admin/manual-cards/${id}/receipt`, {
+          headers: { Authorization: `tma ${initData}` },
+        })
+        return res.ok ? await res.blob() : null
+      } catch {
+        return null
+      }
+    },
     async approveManualCard(id) { await call('POST', `/admin/manual-cards/${id}/approve`) },
     async rejectManualCard(id) { await call('POST', `/admin/manual-cards/${id}/reject`) },
     async getEmoji(id) {
