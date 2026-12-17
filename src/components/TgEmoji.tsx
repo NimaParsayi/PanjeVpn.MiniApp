@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { FIcon } from './FIcon'
-import { loadEmoji, loadLottie } from '@/emoji/player'
+import { getCachedEmoji, getCachedLottie, loadEmoji, loadLottie } from '@/emoji/player'
+
+interface LottieAnim {
+  goToAndPlay: (f: number, isFrame?: boolean) => void
+  play: () => void
+  pause: () => void
+  destroy: () => void
+}
 
 export function TgEmoji({
   id,
@@ -19,8 +26,10 @@ export function TgEmoji({
   bare?: boolean
   onReady?: () => void
 }) {
+  const wrapRef = useRef<HTMLSpanElement | null>(null)
   const hostRef = useRef<HTMLSpanElement | null>(null)
-  const animRef = useRef<{ goToAndPlay: (f: number, isFrame?: boolean) => void; destroy: () => void } | null>(null)
+  const animRef = useRef<LottieAnim | null>(null)
+  const visibleRef = useRef(true)
   const onReadyRef = useRef(onReady)
   onReadyRef.current = onReady
   const [ready, setReady] = useState(false)
@@ -33,23 +42,33 @@ export function TgEmoji({
     if (hostRef.current) hostRef.current.innerHTML = ''
     if (!id) return
 
-    ;(async () => {
-      const data = await loadEmoji(id)
-      if (cancelled || !data || !hostRef.current) return
-      const lottie = await loadLottie()
+    const mountAnim = (lottie: NonNullable<ReturnType<typeof getCachedLottie>>, data: object) => {
       if (cancelled || !hostRef.current) return
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       hostRef.current.innerHTML = ''
-      animRef.current = lottie.loadAnimation({
+      const anim = lottie.loadAnimation({
         container: hostRef.current,
         renderer: 'svg',
         loop: loop && !reduced,
-        autoplay: !reduced,
+        autoplay: !reduced && visibleRef.current,
         animationData: structuredClone(data),
-      })
+      }) as LottieAnim
+      animRef.current = anim
       setReady(true)
       onReadyRef.current?.()
-    })()
+    }
+
+    const cachedLottie = getCachedLottie()
+    const cachedData = getCachedEmoji(id)
+    if (cachedLottie && cachedData) {
+      mountAnim(cachedLottie, cachedData)
+    } else {
+      ;(async () => {
+        const [data, lottie] = await Promise.all([loadEmoji(id), loadLottie()])
+        if (cancelled || !data || !lottie) return
+        mountAnim(lottie, data)
+      })()
+    }
 
     return () => {
       cancelled = true
@@ -57,6 +76,25 @@ export function TgEmoji({
       animRef.current = null
     }
   }, [id, loop])
+
+  // Pause Lottie rendering when scrolled out of view or inside a hidden keep-alive tab.
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((e) => e.isIntersecting)
+        visibleRef.current = visible
+        if (!animRef.current || reduced) return
+        if (visible) animRef.current.play()
+        else animRef.current.pause()
+      },
+      { threshold: 0 },
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
 
   useEffect(() => {
     if (play > 0 && animRef.current) {
@@ -66,6 +104,7 @@ export function TgEmoji({
 
   return (
     <span
+      ref={wrapRef}
       aria-hidden="true"
       style={{
         display: 'inline-grid',

@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Glass } from 'glisse'
-import { api, type TelegramOrder } from '@/api'
 import { E } from '@/emoji/ids'
 import { getBrand, getGiftName, useApp } from '@/stores/app'
 import { useUi } from '@/stores/ui'
@@ -21,17 +20,14 @@ export default function HomeView() {
   const plans = useApp((s) => s.plans)
   const services = useApp((s) => s.services)
   const servicesLoading = useApp((s) => s.servicesLoading)
+  const telegramOrders = useApp((s) => s.telegramOrders)
   const toast = useUi((s) => s.toast)
   const navigate = useNavigate()
 
-  const [pendingOrders, setPendingOrders] = useState<TelegramOrder[]>([])
-
-  useEffect(() => {
-    api
-      .getTelegramOrders()
-      .then((list) => setPendingOrders(list.filter((o) => o.status === 'pending')))
-      .catch(() => {})
-  }, [])
+  const pendingOrders = useMemo(
+    () => telegramOrders.filter((o) => o.status === 'pending'),
+    [telegramOrders],
+  )
 
   const brand = getBrand(me)
   const giftName = getGiftName(me)

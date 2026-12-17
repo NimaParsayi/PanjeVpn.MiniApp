@@ -41,7 +41,7 @@ export default function PlansView() {
         value: 'premium',
         label: (
           <span className="seg-lbl">
-            <TgEmoji id={E.rocket} fallback="sparkle" size={20} />
+            <TgEmoji id={E.premium} fallback="sparkle" size={20} />
             <span>پرمیوم</span>
           </span>
         ),

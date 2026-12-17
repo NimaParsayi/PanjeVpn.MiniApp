@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from 'glisse'
-import { api, type TelegramOrder } from '@/api'
 import { E } from '@/emoji/ids'
 import { getBrandEmoji, useApp } from '@/stores/app'
 import { useUi } from '@/stores/ui'
@@ -28,30 +27,24 @@ export default function ServicesView() {
   const services = useApp((s) => s.services)
   const servicesLoading = useApp((s) => s.servicesLoading)
   const refreshServices = useApp((s) => s.refreshServices)
+  const refreshTelegramOrders = useApp((s) => s.refreshTelegramOrders)
+  const tgOrders = useApp((s) => s.telegramOrders)
   const me = useApp((s) => s.me)
   const toast = useUi((s) => s.toast)
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
 
   const [vpnFilter, setVpnFilter] = useState<VpnFilter>('all')
-  const [tgOrders, setTgOrders] = useState<TelegramOrder[]>([])
   const [tgLoading, setTgLoading] = useState(false)
 
   const loadTgOrders = useCallback(async () => {
     setTgLoading(true)
     try {
-      setTgOrders(await api.getTelegramOrders())
-    } catch {
-      /* ignore if store unavailable */
+      await refreshTelegramOrders()
     } finally {
       setTgLoading(false)
     }
-  }, [])
-
-  useEffect(() => {
-    void refreshServices().catch(() => {})
-    void loadTgOrders()
-  }, [refreshServices, loadTgOrders])
+  }, [refreshTelegramOrders])
 
   const showTelegramTab =
     !!me?.telegramPremiumEnabled || !!me?.telegramStarsEnabled || tgOrders.length > 0

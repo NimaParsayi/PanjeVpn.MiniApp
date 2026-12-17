@@ -6,16 +6,19 @@ import { setBackButton } from '@/telegram/webapp'
 import { AppTabbar } from '@/components/AppTabbar'
 import { FIcon } from '@/components/FIcon'
 import { PendingBanner } from '@/components/PendingBanner'
+import { SplashScreen } from '@/components/SplashScreen'
 import { TgEmoji } from '@/components/TgEmoji'
 import { ToastHost } from '@/components/ToastHost'
 
-const HomeView = lazy(() => import('@/views/HomeView'))
-const PlansView = lazy(() => import('@/views/PlansView'))
+// Eagerly import the 4 main tab views so switching tabs is instant with zero Suspense/chunk delay.
+import HomeView from '@/views/HomeView'
+import PlansView from '@/views/PlansView'
+import ServicesView from '@/views/ServicesView'
+import WalletView from '@/views/WalletView'
+
 const ConfigureView = lazy(() => import('@/views/ConfigureView'))
-const ServicesView = lazy(() => import('@/views/ServicesView'))
 const ServiceView = lazy(() => import('@/views/ServiceView'))
 const ExtendView = lazy(() => import('@/views/ExtendView'))
-const WalletView = lazy(() => import('@/views/WalletView'))
 const HistoryView = lazy(() => import('@/views/HistoryView'))
 const DepositView = lazy(() => import('@/views/DepositView'))
 const GiftView = lazy(() => import('@/views/GiftView'))
@@ -73,35 +76,47 @@ function RouterShell() {
   return (
     <>
       <PendingBanner />
-      <Suspense fallback={<PageSkeleton />}>
-        <Routes>
-          <Route path="/" element={<HomeView />} />
-          <Route path="/buy" element={<PlansView />} />
-          <Route path="/buy/:planId" element={<ConfigureView />} />
-          <Route path="/services" element={<ServicesView />} />
-          <Route path="/services/:id" element={<ServiceView />} />
-          <Route path="/services/:id/extend" element={<ExtendView />} />
-          <Route path="/wallet" element={<WalletView />} />
-          <Route path="/wallet/history" element={<HistoryView />} />
-          <Route path="/wallet/deposit/:method" element={<DepositView />} />
-          <Route path="/gift" element={<GiftView />} />
-          <Route path="/telegram-store" element={<Navigate to="/buy?tab=premium" replace />} />
-          <Route path="/admin" element={<AdminHubView />} />
-          <Route path="/admin/stats" element={<AdminStatsView />} />
-          <Route path="/admin/charge" element={<AdminChargeView />} />
-          <Route path="/admin/services" element={<AdminServicesView />} />
-          <Route path="/admin/plans" element={<AdminPlansView />} />
-          <Route path="/admin/plans/:id" element={<AdminPlanEditView />} />
-          <Route path="/admin/admins" element={<AdminAdminsView />} />
-          <Route path="/admin/resellers" element={<AdminResellersView />} />
-          <Route path="/admin/backups" element={<AdminBackupView />} />
-          <Route path="/admin/settings" element={<AdminSettingsView />} />
-          <Route path="/admin/telegram-store" element={<AdminTelegramStoreView />} />
-          <Route path="/admin/manual-cards" element={<AdminManualCardsView />} />
-          <Route path="/admin/broadcast" element={<BroadcastView />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
+      {/* Keep the 4 main tabs mounted so tab switching is instant and Lottie animations never re-initialize. */}
+      <div className={`tab-pane${location.pathname === '/' ? ' is-active' : ''}`}>
+        <HomeView />
+      </div>
+      <div className={`tab-pane${location.pathname === '/buy' ? ' is-active' : ''}`}>
+        <PlansView />
+      </div>
+      <div className={`tab-pane${location.pathname === '/services' ? ' is-active' : ''}`}>
+        <ServicesView />
+      </div>
+      <div className={`tab-pane${location.pathname === '/wallet' ? ' is-active' : ''}`}>
+        <WalletView />
+      </div>
+
+      {!showTabs && (
+        <Suspense fallback={<PageSkeleton />}>
+          <Routes>
+            <Route path="/buy/:planId" element={<ConfigureView />} />
+            <Route path="/services/:id" element={<ServiceView />} />
+            <Route path="/services/:id/extend" element={<ExtendView />} />
+            <Route path="/wallet/history" element={<HistoryView />} />
+            <Route path="/wallet/deposit/:method" element={<DepositView />} />
+            <Route path="/gift" element={<GiftView />} />
+            <Route path="/telegram-store" element={<Navigate to="/buy?tab=premium" replace />} />
+            <Route path="/admin" element={<AdminHubView />} />
+            <Route path="/admin/stats" element={<AdminStatsView />} />
+            <Route path="/admin/charge" element={<AdminChargeView />} />
+            <Route path="/admin/services" element={<AdminServicesView />} />
+            <Route path="/admin/plans" element={<AdminPlansView />} />
+            <Route path="/admin/plans/:id" element={<AdminPlanEditView />} />
+            <Route path="/admin/admins" element={<AdminAdminsView />} />
+            <Route path="/admin/resellers" element={<AdminResellersView />} />
+            <Route path="/admin/backups" element={<AdminBackupView />} />
+            <Route path="/admin/settings" element={<AdminSettingsView />} />
+            <Route path="/admin/telegram-store" element={<AdminTelegramStoreView />} />
+            <Route path="/admin/manual-cards" element={<AdminManualCardsView />} />
+            <Route path="/admin/broadcast" element={<BroadcastView />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      )}
       {showTabs && <AppTabbar />}
     </>
   )
@@ -137,7 +152,7 @@ export default function App() {
           </div>
         </div>
       ) : (
-        <PageSkeleton />
+        <SplashScreen />
       )}
       <ToastHost />
     </div>
