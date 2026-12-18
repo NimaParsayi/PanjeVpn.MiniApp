@@ -185,7 +185,7 @@ export default function AdminPlanEditView() {
 
             <div className="field">
               <label className="field-label">شناسه ایموجی اختصاصی (اختیاری)</label>
-              <Input size="lg" className="ltr mono" value={emojiId} onValueChange={setEmojiId} placeholder="5368324170671202286" />
+              <Input size="lg" className="ltr mono" value={emojiId} onValueChange={setEmojiId} placeholder="5841489902943871655" />
             </div>
 
             <div className="field">

@@ -16,15 +16,15 @@ interface MenuItem {
 }
 
 const ITEMS: MenuItem[] = [
-  { to: '/admin/stats', title: 'آمار و گزارش‌ها', sub: 'کاربران، سرویس‌ها و وضعیت مالی', icon: 'chart', tone: 'primary' },
+  { to: '/admin/stats', title: 'آمار و گزارش‌ها', sub: 'کاربران، سرویس‌ها و وضعیت مالی', icon: 'chart', tone: 'primary', emoji: E.stats },
   { to: '/admin/charge', title: 'شارژ کیف پول کاربر', sub: 'جستجو و افزایش موجودی', icon: 'wallet', tone: 'success', emoji: E.walletTopUp },
   { to: '/admin/services', title: 'همه سرویس‌ها', sub: 'جستجو و مشاهده کانفیگ‌های کاربران', icon: 'shieldCheck', tone: 'primary', emoji: E.services },
-  { to: '/admin/plans', title: 'مدیریت پلن‌ها', sub: 'افزودن، ویرایش و حذف پلن‌ها', icon: 'tag', tone: 'primary' },
+  { to: '/admin/plans', title: 'مدیریت پلن‌ها', sub: 'افزودن، ویرایش و حذف پلن‌ها', icon: 'tag', tone: 'primary', emoji: E.buy },
   { to: '/admin/telegram-store', title: 'پرمیوم و استارز تلگرام', sub: 'روشن/خاموش، قیمت‌ها و سفارش‌ها', icon: 'star', tone: 'success', emoji: E.stars },
-  { to: '/admin/settings', title: 'تنظیمات ربات و درگاه‌ها', sub: 'برند، پرداخت‌ها و کلیدها', icon: 'settings', tone: 'neutral' },
-  { to: '/admin/admins', title: 'مدیریت ادمین‌ها', sub: 'افزودن و حذف دسترسی ادمین', icon: 'lock', tone: 'danger' },
-  { to: '/admin/resellers', title: 'مدیریت نمایندگان', sub: 'تنظیم پیشوند کانفیگ نمایندگان', icon: 'people', tone: 'success' },
-  { to: '/admin/backups', title: 'بک‌اپ دیتابیس', sub: 'ساخت و ارسال بک‌اپ به تلگرام', icon: 'download', tone: 'primary' },
+  { to: '/admin/settings', title: 'تنظیمات ربات و درگاه‌ها', sub: 'برند، پرداخت‌ها و کلیدها', icon: 'settings', tone: 'neutral', emoji: E.settings },
+  { to: '/admin/admins', title: 'مدیریت ادمین‌ها', sub: 'افزودن و حذف دسترسی ادمین', icon: 'lock', tone: 'danger', emoji: E.users },
+  { to: '/admin/resellers', title: 'مدیریت نمایندگان', sub: 'تنظیم پیشوند کانفیگ نمایندگان', icon: 'people', tone: 'success', emoji: E.resellers },
+  { to: '/admin/backups', title: 'بک‌اپ دیتابیس', sub: 'ساخت و ارسال بک‌اپ به تلگرام', icon: 'download', tone: 'primary', emoji: E.backup },
   { to: '/admin/broadcast', title: 'پیام همگانی', sub: 'ارسال پیام به تمام کاربران ربات', icon: 'megaphone', tone: 'danger', emoji: E.broadcast },
 ]
 

@@ -163,7 +163,7 @@ export function TelegramStorePanel({ kind }: { kind: TelegramProductKind }) {
     <>
       <div className="banner banner--info">
         <span className="banner-icon" style={{ color: 'var(--p-button)' }}>
-          <TgEmoji id={kind === 'premium' ? E.rocket : E.stars} fallback="star" size={26} />
+          <TgEmoji id={kind === 'premium' ? E.premium : E.stars} fallback="star" size={26} />
         </span>
         <div className="banner-body">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

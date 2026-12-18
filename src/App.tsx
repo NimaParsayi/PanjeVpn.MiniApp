@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from 'glisse'
 import { getBrandEmoji, useApp } from '@/stores/app'
@@ -61,6 +61,15 @@ function RouterShell() {
   const location = useLocation()
   const navigate = useNavigate()
   const showTabs = TAB_ROUTES.has(location.pathname)
+  const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() =>
+    new Set([TAB_ROUTES.has(location.pathname) ? location.pathname : '/']),
+  )
+
+  useEffect(() => {
+    if (showTabs && !visitedTabs.has(location.pathname)) {
+      setVisitedTabs((prev) => new Set(prev).add(location.pathname))
+    }
+  }, [location.pathname, showTabs, visitedTabs])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -76,19 +85,27 @@ function RouterShell() {
   return (
     <>
       <PendingBanner />
-      {/* Keep the 4 main tabs mounted so tab switching is instant and Lottie animations never re-initialize. */}
-      <div className={`tab-pane${location.pathname === '/' ? ' is-active' : ''}`}>
-        <HomeView />
-      </div>
-      <div className={`tab-pane${location.pathname === '/buy' ? ' is-active' : ''}`}>
-        <PlansView />
-      </div>
-      <div className={`tab-pane${location.pathname === '/services' ? ' is-active' : ''}`}>
-        <ServicesView />
-      </div>
-      <div className={`tab-pane${location.pathname === '/wallet' ? ' is-active' : ''}`}>
-        <WalletView />
-      </div>
+      {/* Mount each main tab on first visit (while visible, so Lottie SVGs size cleanly) and keep alive thereafter. */}
+      {visitedTabs.has('/') && (
+        <div className={`tab-pane${location.pathname === '/' ? ' is-active' : ''}`}>
+          <HomeView />
+        </div>
+      )}
+      {visitedTabs.has('/buy') && (
+        <div className={`tab-pane${location.pathname === '/buy' ? ' is-active' : ''}`}>
+          <PlansView />
+        </div>
+      )}
+      {visitedTabs.has('/services') && (
+        <div className={`tab-pane${location.pathname === '/services' ? ' is-active' : ''}`}>
+          <ServicesView />
+        </div>
+      )}
+      {visitedTabs.has('/wallet') && (
+        <div className={`tab-pane${location.pathname === '/wallet' ? ' is-active' : ''}`}>
+          <WalletView />
+        </div>
+      )}
 
       {!showTabs && (
         <Suspense fallback={<PageSkeleton />}>

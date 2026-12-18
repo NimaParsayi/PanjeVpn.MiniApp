@@ -230,7 +230,7 @@ export default function HomeView() {
             cursor: 'pointer',
           }}
         >
-          <ToneIcon icon="clock" tone="primary" size={40} emoji={pendingOrders[0].productType === 'premium' ? E.rocket : E.stars} />
+          <ToneIcon icon="clock" tone="primary" size={40} emoji={pendingOrders[0].productType === 'premium' ? E.premium : E.stars} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--p-text)' }}>

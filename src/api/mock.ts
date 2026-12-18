@@ -17,7 +17,7 @@ const me: Me = {
   isReseller: new URLSearchParams(location.search).has('reseller'),
   resellerTitle: 'Nima',
   brandName: 'پنجه',
-  brandEmojiId: '5280639613004685879',
+  brandEmojiId: '5841217859715342402',
   cardPayments: true,
   tetraPayPayments: true,
   manualCardPayments: true,

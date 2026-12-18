@@ -26,6 +26,7 @@ const CORE_EMOJI_IDS = [
   E.panda,
   E.buy,
   E.services,
+  E.users,
   E.wallet,
   E.walletTopUp,
   E.gift,

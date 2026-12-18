@@ -215,7 +215,7 @@ export default function ServicesView() {
                         icon={isPrem ? 'sparkle' : 'star'}
                         tone={isPrem ? 'primary' : 'success'}
                         size={42}
-                        emoji={isPrem ? E.rocket : E.stars}
+                        emoji={isPrem ? E.premium : E.stars}
                       />
                       <div className="row-body" style={{ gap: 5 }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>

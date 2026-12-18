@@ -17,7 +17,7 @@ export function AppTabbar() {
     { to: '/', label: 'خانه', icon: 'home', emoji: getBrandEmoji(me) },
     { to: '/buy', label: 'فروشگاه', icon: 'cart', emoji: E.buy },
     { to: '/services', label: 'سفارش‌ها', icon: 'shieldCheck', emoji: E.services },
-    { to: '/wallet', label: 'پروفایل', icon: 'user', emoji: E.wallet },
+    { to: '/wallet', label: 'پروفایل', icon: 'user', emoji: E.users },
   ] as const
 
   const ltrTabs = [...rtlTabs].reverse()
