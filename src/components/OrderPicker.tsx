@@ -42,14 +42,22 @@ export function OrderPicker({
             <Stepper
               value={size}
               unit="گیگابایت"
-              editable={plan.sizeMultiplication === -1}
+              editable
               canDec={canDecrease(plan, size)}
               canInc={canIncrease(plan, size)}
               onDec={() => onSizeChange(prevSize(plan, size))}
               onInc={() => onSizeChange(nextSize(plan, size))}
+              onLiveChange={(n) => {
+                if (n >= plan.minSize && (plan.maxSize === -1 || n <= plan.maxSize)) {
+                  onSizeChange(n)
+                }
+              }}
               onCommit={clampSize}
             />
           </div>
+          <span className="field-hint" style={{ textAlign: 'center', marginTop: 6 }}>
+            برای وارد کردن حجم دلخواه، روی عدد بالا بزن.
+          </span>
         </div>
       )}
 

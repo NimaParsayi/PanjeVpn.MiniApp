@@ -12,6 +12,7 @@ export function Stepper({
   editable = false,
   onDec,
   onInc,
+  onLiveChange,
   onCommit,
 }: {
   value: number
@@ -21,6 +22,7 @@ export function Stepper({
   editable?: boolean
   onDec: () => void
   onInc: () => void
+  onLiveChange?: (n: number) => void
   onCommit?: (n: number) => void
 }) {
   const [draft, setDraft] = useState(fa(value))
@@ -69,6 +71,10 @@ export function Stepper({
             onChange={(e) => {
               const cleaned = asciiDigits(e.target.value).replace(/[^\d]/g, '')
               setDraft(faDigits(cleaned))
+              if (cleaned && onLiveChange) {
+                const parsed = Number(cleaned)
+                if (Number.isFinite(parsed) && parsed > 0) onLiveChange(parsed)
+              }
             }}
             onBlur={commit}
             onKeyDown={(e) => {
