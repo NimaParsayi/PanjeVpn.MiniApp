@@ -111,13 +111,13 @@ export function PromoInput({
           <div style={{ flex: 1, minWidth: 0 }}>
             <Input
               size="md"
-              className="ltr mono"
+              className="ltr"
               value={code}
               onValueChange={(v) => {
                 setCode(v.toUpperCase())
                 if (error) setError(null)
               }}
-              placeholder="کد تخفیف (مثلاً PANJE20)"
+              placeholder="PANJE20"
             />
           </div>
           <Button

@@ -196,27 +196,30 @@ export default function AdminPromosView() {
       />
 
       {showForm && (
-        <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <strong style={{ fontSize: 15 }}>{editingId ? 'ویرایش کد تخفیف' : 'ساخت کد تخفیف جدید'}</strong>
+            <strong style={{ fontSize: 15.5 }}>{editingId ? 'ویرایش کد تخفیف' : 'ساخت کد تخفیف جدید'}</strong>
             <Button variant="glass" size="sm" onClick={() => setShowForm(false)}>
               بستن
             </Button>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-            <div style={{ flex: 1 }}>
-              <div className="field-lbl">اسلاگ کد (انگلیسی)</div>
-              <Input size="md" className="ltr mono" value={slug} onValueChange={(v) => setSlug(v.toUpperCase())} placeholder="NOROOZ20" />
+          <div className="field">
+            <label className="field-label">اسلاگ کد (حروف انگلیسی و عدد)</label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <Input size="lg" className="ltr" value={slug} onValueChange={(v) => setSlug(v.toUpperCase())} placeholder="NOROOZ20" />
+              </div>
+              <Button variant="glass" size="md" onClick={() => setSlug(randomSlug())}>
+                تصادفی
+              </Button>
             </div>
-            <Button variant="glass" size="md" onClick={() => setSlug(randomSlug())}>
-              تصادفی
-            </Button>
           </div>
 
-          <div>
-            <div className="field-lbl">نوع تخفیف</div>
+          <div className="field">
+            <label className="field-label">نوع تخفیف</label>
             <RtlSegmented
+              size="md"
               value={discountType}
               onValueChange={(v) => setDiscountType(v as DiscountType)}
               items={[
@@ -226,34 +229,29 @@ export default function AdminPromosView() {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div>
-              <div className="field-lbl">{discountType === 'percent' ? 'درصد تخفیف (۱ تا ۱۰۰)' : 'مبلغ تخفیف (تومان)'}</div>
-              <Input size="md" className="ltr mono" inputMode="numeric" value={value} onValueChange={setValue} placeholder={discountType === 'percent' ? '20' : '50000'} />
-            </div>
-            {discountType === 'percent' ? (
-              <div>
-                <div className="field-lbl">سقف تخفیف (اختیاری)</div>
-                <Input size="md" className="ltr mono" inputMode="numeric" value={maxDiscount} onValueChange={setMaxDiscount} placeholder="مثلاً 100000" />
-              </div>
-            ) : (
-              <div>
-                <div className="field-lbl">حداقل سفارش (اختیاری)</div>
-                <Input size="md" className="ltr mono" inputMode="numeric" value={minOrder} onValueChange={setMinOrder} placeholder="مثلاً 100000" />
-              </div>
-            )}
+          <div className="field">
+            <label className="field-label">{discountType === 'percent' ? 'درصد تخفیف (۱ تا ۱۰۰)' : 'مبلغ تخفیف (تومان)'}</label>
+            <Input size="lg" className="ltr num" inputMode="numeric" value={value} onValueChange={setValue} placeholder={discountType === 'percent' ? '20' : '50000'} />
           </div>
 
           {discountType === 'percent' && (
-            <div>
-              <div className="field-lbl">حداقل مبلغ سفارش/شارژ (اختیاری - تومان)</div>
-              <Input size="md" className="ltr mono" inputMode="numeric" value={minOrder} onValueChange={setMinOrder} placeholder="خالی = بدون حداقل" />
+            <div className="field">
+              <label className="field-label">سقف تخفیف به تومان (اختیاری)</label>
+              <Input size="lg" className="ltr num" inputMode="numeric" value={maxDiscount} onValueChange={setMaxDiscount} placeholder="100000" />
+              <span className="field-hint">خالی بگذارید تا بدون سقف باشد.</span>
             </div>
           )}
 
-          <div>
-            <div className="field-lbl">محدوده استفاده</div>
+          <div className="field">
+            <label className="field-label">حداقل مبلغ سفارش یا شارژ به تومان (اختیاری)</label>
+            <Input size="lg" className="ltr num" inputMode="numeric" value={minOrder} onValueChange={setMinOrder} placeholder="100000" />
+            <span className="field-hint">خالی بگذارید تا بدون حداقل مبلغ باشد.</span>
+          </div>
+
+          <div className="field">
+            <label className="field-label">محدوده استفاده</label>
             <RtlSegmented
+              size="md"
               value={scope}
               onValueChange={(v) => setScope(v as PromoScope)}
               items={[
@@ -264,37 +262,36 @@ export default function AdminPromosView() {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div>
-              <div className="field-lbl">حداکثر تعداد کل (اختیاری)</div>
-              <Input size="md" className="ltr mono" inputMode="numeric" value={maxUses} onValueChange={setMaxUses} placeholder="خالی = نامحدود" />
+          <div className="field">
+            <label className="field-label">حداکثر تعداد کل استفاده (اختیاری)</label>
+            <Input size="lg" className="ltr num" inputMode="numeric" value={maxUses} onValueChange={setMaxUses} placeholder="50" />
+            <span className="field-hint">خالی = نامحدود (هر کاربر در هر حال حداکثر ۱ بار).</span>
+          </div>
+
+          <div className="field">
+            <label className="field-label">اعتبار زمانی به ساعت (اختیاری)</label>
+            <Input size="lg" className="ltr num" inputMode="numeric" value={expireHours} onValueChange={setExpireHours} placeholder="24" />
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+              {[
+                { label: 'نامحدود', h: '' },
+                { label: '۲۴ ساعت', h: '24' },
+                { label: '۳ روز', h: '72' },
+                { label: '۷ روز', h: '168' },
+                { label: '۳۰ روز', h: '720' },
+              ].map((p) => (
+                <Button key={p.label} variant={expireHours === p.h ? 'filled' : 'glass'} size="sm" onClick={() => setExpireHours(p.h)}>
+                  {p.label}
+                </Button>
+              ))}
             </div>
-            <div>
-              <div className="field-lbl">اعتبار زمانی به ساعت (اختیاری)</div>
-              <Input size="md" className="ltr mono" inputMode="numeric" value={expireHours} onValueChange={setExpireHours} placeholder="خالی = نامحدود" />
-            </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {[
-              { label: 'نامحدود', h: '' },
-              { label: '۲۴ ساعت', h: '24' },
-              { label: '۳ روز', h: '72' },
-              { label: '۷ روز', h: '168' },
-              { label: '۳۰ روز', h: '720' },
-            ].map((p) => (
-              <Button key={p.label} variant={expireHours === p.h ? 'filled' : 'glass'} size="sm" onClick={() => setExpireHours(p.h)}>
-                {p.label}
-              </Button>
-            ))}
+          <div className="field">
+            <label className="field-label">یادداشت ادمین (اختیاری)</label>
+            <Input size="lg" value={note} onValueChange={setNote} placeholder="مثلاً کمپین نوروز" />
           </div>
 
-          <div>
-            <div className="field-lbl">یادداشت ادمین (اختیاری)</div>
-            <Input size="md" value={note} onValueChange={setNote} placeholder="مثلاً کمپین نوروز" />
-          </div>
-
-          <Button variant="filled" size="lg" loading={saving} onClick={() => void save()}>
+          <Button variant="filled" size="lg" className="btn-full" loading={saving} onClick={() => void save()}>
             {editingId ? 'ذخیره تغییرات' : 'ساخت کد تخفیف'}
           </Button>
         </div>
