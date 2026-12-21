@@ -65,8 +65,8 @@ export interface UserService {
   emojiId?: string | null
 }
 
-export interface CreateServiceInput { planId: string; size: number; daysIndex: number; name: string }
-export interface ExtendServiceInput { serviceId: string; size: number; daysIndex: number }
+export interface CreateServiceInput { planId: string; size: number; daysIndex: number; name: string; promoCode?: string | null }
+export interface ExtendServiceInput { serviceId: string; size: number; daysIndex: number; promoCode?: string | null }
 
 export interface TonDeposit {
   transactionId: string
@@ -77,12 +77,50 @@ export interface TonDeposit {
   expiresAt: string
 }
 export interface CardDeposit { transactionId: string; priceToman: number; payToman: number; payUrl: string; telegramUrl: string | null }
-export interface ManualCardDeposit { transactionId: string; priceToman: number; cardNumber: string; cardHolder: string; cardBank: string | null; expiresAt: string }
+export interface ManualCardDeposit { transactionId: string; priceToman: number; payToman?: number | null; cardNumber: string; cardHolder: string; cardBank: string | null; expiresAt: string }
 export interface ManualCardPending { transactionId: string; priceToman: number; reference: string | null; createdAt: string; buyerTelegramId: number; buyerUsername: string | null }
 export interface DepositCheck { paid: boolean; status: 'paid' | 'pending' | 'processing' | 'action' | 'failed'; note: string | null }
 export interface StarsDeposit { transactionId: string; invoiceLink: string; priceToman: number; priceStars: number }
 export interface Gift { id: string; amount: number; link: string }
 export interface BulkResult { total: number; success: number; failed: number }
+
+export interface PromoPreview {
+  slug: string
+  discountType: 'percent' | 'fixed'
+  value: number
+  originalAmount: number
+  discountToman: number
+  finalAmount: number
+}
+
+export interface AdminPromo {
+  id: string
+  slug: string
+  discountType: 'percent' | 'fixed'
+  value: number
+  maxDiscountToman: number | null
+  minOrderToman: number | null
+  scope: 'all' | 'purchase' | 'deposit'
+  maxUses: number | null
+  usedCount: number
+  expiresAt: string | null
+  isActive: boolean
+  note: string | null
+  createdAt: string
+}
+
+export interface AdminPromoInput {
+  slug: string
+  discountType: 'percent' | 'fixed'
+  value: number
+  maxDiscountToman: number | null
+  minOrderToman: number | null
+  scope: 'all' | 'purchase' | 'deposit'
+  maxUses: number | null
+  expiresAt: string | null
+  isActive?: boolean
+  note?: string | null
+}
 
 export interface Api {
   getMe(): Promise<Me>
@@ -92,15 +130,16 @@ export interface Api {
   createService(input: CreateServiceInput): Promise<UserService>
   extendService(input: ExtendServiceInput): Promise<UserService>
   claimTrial(planId: string): Promise<UserService>
-  startTonDeposit(priceToman: number): Promise<TonDeposit>
+  startTonDeposit(priceToman: number, promoCode?: string | null): Promise<TonDeposit>
   /** True once the deposit has been credited to the wallet (TON: checks the chain; Stars: waits for the bot webhook). */
   checkDeposit(transactionId: string): Promise<DepositCheck>
   cancelDeposit(transactionId: string): Promise<void>
-  startCardDeposit(priceToman: number): Promise<CardDeposit>
-  startTetraPayDeposit(priceToman: number): Promise<CardDeposit>
-  startManualCardDeposit(priceToman: number): Promise<ManualCardDeposit>
+  startCardDeposit(priceToman: number, promoCode?: string | null): Promise<CardDeposit>
+  startTetraPayDeposit(priceToman: number, promoCode?: string | null): Promise<CardDeposit>
+  startManualCardDeposit(priceToman: number, promoCode?: string | null): Promise<ManualCardDeposit>
   submitManualCardReceipt(transactionId: string, receipt: File): Promise<void>
-  startStarsDeposit(priceToman: number): Promise<StarsDeposit>
+  startStarsDeposit(priceToman: number, promoCode?: string | null): Promise<StarsDeposit>
+  previewPromo(code: string, target: 'purchase' | 'deposit', amountToman: number): Promise<PromoPreview>
   createGift(amount: number): Promise<Gift>
   sendBulkMessage(text: string): Promise<BulkResult>
   /** Raw .tgs bytes (gzipped Lottie) of a Telegram custom emoji, or null when unavailable. */
@@ -145,6 +184,10 @@ export interface Api {
   getManualCardReceipt(id: string): Promise<Blob | null>
   approveManualCard(id: string): Promise<void>
   rejectManualCard(id: string): Promise<void>
+  getAdminPromos(): Promise<AdminPromo[]>
+  saveAdminPromo(id: string | null, input: AdminPromoInput): Promise<AdminPromo>
+  toggleAdminPromo(id: string): Promise<AdminPromo>
+  deleteAdminPromo(id: string): Promise<void>
 }
 
 /** Owners are defined in the server config: always admins, can't be removed from the app. */

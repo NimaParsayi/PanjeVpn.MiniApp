@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Input } from 'glisse'
-import { api, type CardDeposit, type ManualCardDeposit, type StarsDeposit, type TonDeposit } from '@/api'
+import { api, type CardDeposit, type ManualCardDeposit, type PromoPreview, type StarsDeposit, type TonDeposit } from '@/api'
 import { E } from '@/emoji/ids'
 import { useApp } from '@/stores/app'
 import { useUi } from '@/stores/ui'
@@ -11,6 +11,7 @@ import { asciiDigits, compactToman, countdown, fa, faDigits, shortAddress, toman
 import { CopyCell } from '@/components/CopyCell'
 import { FIcon } from '@/components/FIcon'
 import { PageTitle } from '@/components/PageTitle'
+import { PromoInput } from '@/components/PromoInput'
 import { ReceiptPicker } from '@/components/ReceiptPicker'
 import { Tag } from '@/components/Tag'
 import { TgEmoji } from '@/components/TgEmoji'
@@ -44,6 +45,7 @@ export default function DepositView() {
   const [amount, setAmount] = useState(300_000)
   const [custom, setCustom] = useState('')
   const [busy, setBusy] = useState(false)
+  const [promo, setPromo] = useState<PromoPreview | null>(null)
   const [checking, setChecking] = useState(false)
 
   const [ton, setTon] = useState<TonDeposit | null>(null)
@@ -161,23 +163,24 @@ export default function DepositView() {
     setBusy(true)
     setCardNote(null)
     try {
+      const slug = promo?.slug ?? null
       if (method === 'ton') {
-        const res = await api.startTonDeposit(finalAmount)
+        const res = await api.startTonDeposit(finalAmount, slug)
         setTon(res)
       } else if (method === 'stars') {
-        const res = await api.startStarsDeposit(finalAmount)
+        const res = await api.startStarsDeposit(finalAmount, slug)
         setStars(res)
       } else if (method === 'card') {
-        const res = await api.startCardDeposit(finalAmount)
+        const res = await api.startCardDeposit(finalAmount, slug)
         setCard(res)
         setCardExpiresAt(Date.now() + 30 * 60 * 1000)
       } else if (method === 'manual') {
-        const res = await api.startManualCardDeposit(finalAmount)
+        const res = await api.startManualCardDeposit(finalAmount, slug)
         setManual(res)
         setManualSubmitted(false)
         setManualFile(null)
       } else {
-        const res = await api.startTetraPayDeposit(finalAmount)
+        const res = await api.startTetraPayDeposit(finalAmount, slug)
         setCard(res)
         setCardExpiresAt(Date.now() + 30 * 60 * 1000)
       }
@@ -357,6 +360,13 @@ export default function DepositView() {
             </div>
           </section>
 
+          <section className="section">
+            <div className="section-head"><span>کد تخفیف / هدیه (اختیاری)</span></div>
+            <div className="card" style={{ padding: 14 }}>
+              <PromoInput target="deposit" amountToman={finalAmount} applied={promo} onChange={setPromo} />
+            </div>
+          </section>
+
           <div className="action-bar">
             <div className="action-bar-inner">
               <Button
@@ -367,7 +377,7 @@ export default function DepositView() {
                 loading={busy}
                 onClick={startDeposit}
               >
-                ادامه · {amountValid ? toman(finalAmount) : 'مبلغ نامعتبر'}
+                ادامه · {amountValid ? toman(promo ? promo.finalAmount : finalAmount) : 'مبلغ نامعتبر'}
               </Button>
             </div>
           </div>
@@ -553,8 +563,8 @@ export default function DepositView() {
               )}
               <CopyCell
                 label="مبلغ دقیق واریز"
-                value={String(manual.priceToman)}
-                display={toman(manual.priceToman)}
+                value={String(manual.payToman ?? manual.priceToman)}
+                display={toman(manual.payToman ?? manual.priceToman)}
                 toastText="مبلغ کپی شد"
               />
             </div>

@@ -35,12 +35,12 @@ export function createHttpApi(base: string): Api {
     createService: (i) => call('POST', '/services', i),
     claimTrial: (planId) => call('POST', `/plans/${planId}/trial`),
     extendService: ({ serviceId, ...rest }) => call('POST', `/services/${serviceId}/extend`, rest),
-    startTonDeposit: (priceToman) => call('POST', '/deposits/ton', { priceToman }),
+    startTonDeposit: (priceToman, promoCode) => call('POST', '/deposits/ton', { priceToman, promoCode: promoCode || null }),
     checkDeposit: (id) => call('POST', `/deposits/${id}/check`),
     async cancelDeposit(id) { await call('POST', `/deposits/${id}/cancel`) },
-    startCardDeposit: (priceToman) => call('POST', '/deposits/card', { priceToman }),
-    startTetraPayDeposit: (priceToman) => call('POST', '/deposits/tetrapay', { priceToman }),
-    startManualCardDeposit: (priceToman) => call('POST', '/deposits/manual-card', { priceToman }),
+    startCardDeposit: (priceToman, promoCode) => call('POST', '/deposits/card', { priceToman, promoCode: promoCode || null }),
+    startTetraPayDeposit: (priceToman, promoCode) => call('POST', '/deposits/tetrapay', { priceToman, promoCode: promoCode || null }),
+    startManualCardDeposit: (priceToman, promoCode) => call('POST', '/deposits/manual-card', { priceToman, promoCode: promoCode || null }),
     async submitManualCardReceipt(id, receipt) {
       const fd = new FormData()
       fd.append('receipt', receipt)
@@ -60,7 +60,8 @@ export function createHttpApi(base: string): Api {
         throw new ApiError(msg)
       }
     },
-    startStarsDeposit: (priceToman) => call('POST', '/deposits/stars', { priceToman }),
+    startStarsDeposit: (priceToman, promoCode) => call('POST', '/deposits/stars', { priceToman, promoCode: promoCode || null }),
+    previewPromo: (code, target, amountToman) => call('POST', '/promos/preview', { code, target, amountToman }),
     createGift: (amount) => call('POST', '/gifts', { amount }),
     sendBulkMessage: (text) => call('POST', '/admin/bulk-message', { text }),
     async getLogo() {
@@ -114,6 +115,10 @@ export function createHttpApi(base: string): Api {
     },
     async approveManualCard(id) { await call('POST', `/admin/manual-cards/${id}/approve`) },
     async rejectManualCard(id) { await call('POST', `/admin/manual-cards/${id}/reject`) },
+    getAdminPromos: () => call('GET', '/admin/promos'),
+    saveAdminPromo: (id, input) => (id ? call('PUT', `/admin/promos/${id}`, input) : call('POST', '/admin/promos', input)),
+    toggleAdminPromo: (id) => call('POST', `/admin/promos/${id}/toggle`),
+    async deleteAdminPromo(id) { await call('DELETE', `/admin/promos/${id}`) },
     async getEmoji(id) {
       try {
         const res = await fetch(`${base.replace(/\/$/, '')}/emoji/${encodeURIComponent(id)}`, { headers: { Authorization: `tma ${initData}` } })

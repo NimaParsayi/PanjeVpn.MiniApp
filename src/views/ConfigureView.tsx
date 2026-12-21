@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Input } from 'glisse'
-import { api } from '@/api'
+import { api, type PromoPreview } from '@/api'
 import { useApp } from '@/stores/app'
 import { useUi } from '@/stores/ui'
 import { celebrate } from '@/utils/confetti'
@@ -11,6 +11,7 @@ import { ConfirmSheet } from '@/components/ConfirmSheet'
 import { FIcon } from '@/components/FIcon'
 import { OrderPicker } from '@/components/OrderPicker'
 import { PageTitle } from '@/components/PageTitle'
+import { PromoInput } from '@/components/PromoInput'
 import { QuickTopUpSheet } from '@/components/QuickTopUpSheet'
 import { ToneIcon } from '@/components/ToneIcon'
 
@@ -37,6 +38,7 @@ export default function ConfigureView() {
   const [size, setSize] = useState(plan?.minSize || 1)
   const [daysIndex, setDaysIndex] = useState(0)
   const [confirming, setConfirming] = useState(false)
+  const [promo, setPromo] = useState<PromoPreview | null>(null)
   const [paying, setPaying] = useState(false)
   const [trialConfirm, setTrialConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -55,7 +57,8 @@ export default function ConfigureView() {
 
   const unlimited = plan ? isUnlimited(plan) : false
   const days = plan ? plan.days[daysIndex] ?? plan.days[0] : 0
-  const total = useMemo(() => (plan ? totalPrice(plan, size, daysIndex) : 0), [plan, size, daysIndex])
+  const baseTotal = useMemo(() => (plan ? totalPrice(plan, size, daysIndex) : 0), [plan, size, daysIndex])
+  const total = promo ? promo.finalAmount : baseTotal
   const perGb = useMemo(() => (plan ? pricePerGb(plan, daysIndex) : 0), [plan, daysIndex])
   const short = me.wallet < total
 
@@ -70,6 +73,7 @@ export default function ConfigureView() {
         size: unlimited ? 0 : size,
         daysIndex,
         name: name.trim(),
+        promoCode: promo?.slug ?? null,
       })
       setConfirming(false)
       await Promise.all([refreshMe(), refreshServices()])
@@ -202,8 +206,18 @@ export default function ConfigureView() {
           <div className="row">
             <div className="row-body"><span className="row-title">مبلغ سفارش</span></div>
             <span className="row-value num" style={{ fontSize: 15.5 }}>
-              {toman(total)}
+              {promo ? (
+                <>
+                  <s style={{ color: 'var(--p-hint)', marginInlineEnd: 6, fontSize: 13 }}>{toman(baseTotal)}</s>
+                  {toman(total)}
+                </>
+              ) : (
+                toman(total)
+              )}
             </span>
+          </div>
+          <div style={{ padding: '10px 14px', borderTop: '1px solid var(--p-sep)' }}>
+            <PromoInput target="purchase" amountToman={baseTotal} applied={promo} onChange={setPromo} />
           </div>
           <div className="row">
             <div className="row-body"><span className="row-title">موجودی کیف پول</span></div>

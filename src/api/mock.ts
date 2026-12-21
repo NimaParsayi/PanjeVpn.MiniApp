@@ -497,6 +497,30 @@ export const mockApi: Api = {
     if (o.buyerTelegramId === me.telegramId) me.wallet += o.priceToman
     return wait({ ...o }, 400)
   },
+  async previewPromo(code, _target, amountToman) {
+    const slug = code.trim().toUpperCase()
+    if (!slug) throw new ApiError('کد تخفیف را وارد کن.')
+    const disc = Math.floor(amountToman * 0.2)
+    return wait({ slug, discountType: 'percent', value: 20, originalAmount: amountToman, discountToman: disc, finalAmount: Math.max(0, amountToman - disc) }, 250)
+  },
+  getAdminPromos: () => wait([], 200),
+  saveAdminPromo: async (id, input) => wait({
+    id: id ?? `promo-${Date.now()}`,
+    slug: input.slug.trim().toUpperCase(),
+    discountType: input.discountType,
+    value: input.value,
+    maxDiscountToman: input.maxDiscountToman,
+    minOrderToman: input.minOrderToman,
+    scope: input.scope,
+    maxUses: input.maxUses,
+    usedCount: 0,
+    expiresAt: input.expiresAt,
+    isActive: input.isActive ?? true,
+    note: input.note ?? null,
+    createdAt: new Date().toISOString(),
+  }, 250),
+  toggleAdminPromo: async () => { throw new ApiError('در حالت دمو پشتیبانی نمی‌شود.') },
+  deleteAdminPromo: async () => wait(undefined, 200),
 }
 
 const mockTgStore = {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from 'glisse'
-import { api, type UserService } from '@/api'
+import { api, type PromoPreview, type UserService } from '@/api'
 import { useApp } from '@/stores/app'
 import { useUi } from '@/stores/ui'
 import { celebrate } from '@/utils/confetti'
@@ -11,6 +11,7 @@ import { ConfirmSheet } from '@/components/ConfirmSheet'
 import { FIcon } from '@/components/FIcon'
 import { OrderPicker } from '@/components/OrderPicker'
 import { PageTitle } from '@/components/PageTitle'
+import { PromoInput } from '@/components/PromoInput'
 import { QuickTopUpSheet } from '@/components/QuickTopUpSheet'
 
 export default function ExtendView() {
@@ -28,6 +29,7 @@ export default function ExtendView() {
   const [size, setSize] = useState(10)
   const [daysIndex, setDaysIndex] = useState(0)
   const [confirming, setConfirming] = useState(false)
+  const [promo, setPromo] = useState<PromoPreview | null>(null)
   const [paying, setPaying] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -58,7 +60,8 @@ export default function ExtendView() {
 
   const plan = service ? planById(service.planId) : undefined
   const days = plan ? plan.days[daysIndex] ?? plan.days[0] : 0
-  const total = useMemo(() => (plan ? totalPrice(plan, size, daysIndex) : 0), [plan, size, daysIndex])
+  const baseTotal = useMemo(() => (plan ? totalPrice(plan, size, daysIndex) : 0), [plan, size, daysIndex])
+  const total = promo ? promo.finalAmount : baseTotal
   const perGb = useMemo(() => (plan ? pricePerGb(plan, daysIndex) : 0), [plan, daysIndex])
   const short = me.wallet < total
 
@@ -66,7 +69,7 @@ export default function ExtendView() {
     if (!service || busy) return
     setBusy(true)
     try {
-      await api.extendService({ serviceId: service.id, size, daysIndex })
+      await api.extendService({ serviceId: service.id, size, daysIndex, promoCode: promo?.slug ?? null })
       setConfirming(false)
       await Promise.all([refreshMe(), refreshServices()])
       celebrate()
@@ -155,8 +158,18 @@ export default function ExtendView() {
           <div className="row">
             <div className="row-body"><span className="row-title">مبلغ تمدید</span></div>
             <span className="row-value num" style={{ fontSize: 15.5 }}>
-              {toman(total)}
+              {promo ? (
+                <>
+                  <s style={{ color: 'var(--p-hint)', marginInlineEnd: 6, fontSize: 13 }}>{toman(baseTotal)}</s>
+                  {toman(total)}
+                </>
+              ) : (
+                toman(total)
+              )}
             </span>
+          </div>
+          <div style={{ padding: '10px 14px', borderTop: '1px solid var(--p-sep)' }}>
+            <PromoInput target="purchase" amountToman={baseTotal} applied={promo} onChange={setPromo} />
           </div>
           <div className="row">
             <div className="row-body"><span className="row-title">موجودی کیف پول</span></div>

@@ -20,6 +20,7 @@ const ITEMS: MenuItem[] = [
   { to: '/admin/charge', title: 'شارژ کیف پول کاربر', sub: 'جستجو و افزایش موجودی', icon: 'wallet', tone: 'success', emoji: E.walletTopUp },
   { to: '/admin/services', title: 'همه سرویس‌ها', sub: 'جستجو و مشاهده کانفیگ‌های کاربران', icon: 'shieldCheck', tone: 'primary', emoji: E.services },
   { to: '/admin/plans', title: 'مدیریت پلن‌ها', sub: 'افزودن، ویرایش و حذف پلن‌ها', icon: 'tag', tone: 'primary', emoji: E.buy },
+  { to: '/admin/promos', title: 'کدهای تخفیف و هدیه', sub: 'ساخت کد با اسلاگ دلخواه، زمان و تعداد', icon: 'gift', tone: 'success', emoji: E.gift },
   { to: '/admin/telegram-store', title: 'پرمیوم و استارز تلگرام', sub: 'روشن/خاموش، قیمت‌ها و سفارش‌ها', icon: 'star', tone: 'success', emoji: E.stars },
   { to: '/admin/settings', title: 'تنظیمات ربات و درگاه‌ها', sub: 'برند، پرداخت‌ها و کلیدها', icon: 'settings', tone: 'neutral', emoji: E.settings },
   { to: '/admin/admins', title: 'مدیریت ادمین‌ها', sub: 'افزودن و حذف دسترسی ادمین', icon: 'lock', tone: 'danger', emoji: E.users },

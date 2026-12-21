@@ -34,6 +34,7 @@ const AdminBackupView = lazy(() => import('@/views/AdminBackupView'))
 const AdminSettingsView = lazy(() => import('@/views/AdminSettingsView'))
 const AdminTelegramStoreView = lazy(() => import('@/views/AdminTelegramStoreView'))
 const AdminManualCardsView = lazy(() => import('@/views/AdminManualCardsView'))
+const AdminPromosView = lazy(() => import('@/views/AdminPromosView'))
 const BroadcastView = lazy(() => import('@/views/BroadcastView'))
 
 const TAB_ROUTES = new Set(['/', '/buy', '/services', '/wallet'])
@@ -129,6 +130,7 @@ function RouterShell() {
             <Route path="/admin/settings" element={<AdminSettingsView />} />
             <Route path="/admin/telegram-store" element={<AdminTelegramStoreView />} />
             <Route path="/admin/manual-cards" element={<AdminManualCardsView />} />
+            <Route path="/admin/promos" element={<AdminPromosView />} />
             <Route path="/admin/broadcast" element={<BroadcastView />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
