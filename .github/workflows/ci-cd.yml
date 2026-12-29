@@ -45,7 +45,7 @@ jobs:
       # Secrets can't be used in `if:` directly, so expose "is it configured?" as a plain value.
       HAS_SSH: ${{ secrets.SSH_HOST != '' && secrets.SSH_USER != '' && secrets.SSH_KEY != '' }}
       # Folder the bot container serves as its web root (see deploy/compose.yaml in the bot repo).
-      REMOTE_DIR: /root/panje/PanjeVPNBot/deploy/miniapp-dist/
+      REMOTE_DIR: /root/panje/deploy/miniapp-dist/
     steps:
       - name: Check deploy secrets
         if: env.HAS_SSH != 'true'
