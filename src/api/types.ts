@@ -24,6 +24,14 @@ export interface Me {
   isOwner?: boolean
   supportUsername?: string | null
   manualCardPayments?: boolean
+  forceJoin?: ForceJoinChannel[] | null
+}
+
+export interface ForceJoinChannel {
+  channel: string
+  title: string | null
+  url: string | null
+  displayTitle: string
 }
 
 export interface Plan {
@@ -63,6 +71,7 @@ export interface UserService {
   /** The panel could not be reached, so usage/expiry are unknown. */
   unavailable?: boolean
   emojiId?: string | null
+  status?: string
 }
 
 export interface CreateServiceInput { planId: string; size: number; daysIndex: number; name: string; promoCode?: string | null }
@@ -154,6 +163,9 @@ export interface Api {
   searchUsers(q: string): Promise<AdminUser[]>
   adminCharge(input: AdminChargeInput): Promise<AdminUser>
   getAdminServices(page: number, q: string): Promise<AdminServicesPage>
+  getAdminService(id: string): Promise<AdminServiceDetail>
+  toggleAdminService(id: string, enabled: boolean): Promise<AdminServiceDetail>
+  deleteAdminService(id: string): Promise<void>
   getAdminPlans(): Promise<AdminPlan[]>
   saveAdminPlan(id: string | null, input: AdminPlanInput): Promise<AdminPlan>
   deleteAdminPlan(id: string): Promise<void>
@@ -188,6 +200,9 @@ export interface Api {
   saveAdminPromo(id: string | null, input: AdminPromoInput): Promise<AdminPromo>
   toggleAdminPromo(id: string): Promise<AdminPromo>
   deleteAdminPromo(id: string): Promise<void>
+  getAdminForceJoin(): Promise<ForceJoinChannel[]>
+  addAdminForceJoin(input: { channel: string; title?: string | null; url?: string | null }): Promise<ForceJoinChannel[]>
+  removeAdminForceJoin(channel: string): Promise<ForceJoinChannel[]>
 }
 
 /** Owners are defined in the server config: always admins, can't be removed from the app. */
@@ -250,6 +265,17 @@ export interface AdminService {
   ownerUsername: string | null
   priceAtTime: number
   createdAt: string
+}
+export interface AdminServiceDetail extends AdminService {
+  planId: string
+  panel: PanelKind
+  usedGb: number
+  totalGb: number
+  expireAt: string | null
+  lastOnlineAt: string | null
+  subscriptionUrl: string
+  status: string
+  unavailable?: boolean
 }
 export interface AdminServicesPage { items: AdminService[]; total: number; page: number; pageSize: number }
 export interface AdminChargeInput { telegramId?: number; username?: string; amount: number }

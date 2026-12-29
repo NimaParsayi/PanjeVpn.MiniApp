@@ -78,6 +78,9 @@ export function createHttpApi(base: string): Api {
     searchUsers: (q) => call('GET', `/admin/users/search?q=${encodeURIComponent(q)}`),
     adminCharge: (input) => call('POST', '/admin/charge', input),
     getAdminServices: (page, q) => call('GET', `/admin/services?page=${page}&q=${encodeURIComponent(q)}`),
+    getAdminService: (id) => call('GET', `/admin/services/${id}`),
+    toggleAdminService: (id, enabled) => call('POST', `/admin/services/${id}/toggle`, { enabled }),
+    async deleteAdminService(id) { await call('DELETE', `/admin/services/${id}`) },
     getAdmins: () => call('GET', '/admin/admins'),
     addAdmin: (telegramId) => call('POST', '/admin/admins', { telegramId }),
     removeAdmin: (telegramId) => call('DELETE', `/admin/admins/${telegramId}`),
@@ -119,6 +122,9 @@ export function createHttpApi(base: string): Api {
     saveAdminPromo: (id, input) => (id ? call('PUT', `/admin/promos/${id}`, input) : call('POST', '/admin/promos', input)),
     toggleAdminPromo: (id) => call('POST', `/admin/promos/${id}/toggle`),
     async deleteAdminPromo(id) { await call('DELETE', `/admin/promos/${id}`) },
+    getAdminForceJoin: () => call('GET', '/admin/force-join'),
+    addAdminForceJoin: (input) => call('POST', '/admin/force-join', input),
+    removeAdminForceJoin: (channel) => call('DELETE', `/admin/force-join?channel=${encodeURIComponent(channel)}`),
     async getEmoji(id) {
       try {
         const res = await fetch(`${base.replace(/\/$/, '')}/emoji/${encodeURIComponent(id)}`, { headers: { Authorization: `tma ${initData}` } })

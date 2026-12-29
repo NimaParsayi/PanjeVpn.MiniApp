@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from 'glisse'
 import { getBrandEmoji, useApp } from '@/stores/app'
-import { setBackButton } from '@/telegram/webapp'
+import { useUi } from '@/stores/ui'
+import { openLink, setBackButton } from '@/telegram/webapp'
 import { AppTabbar } from '@/components/AppTabbar'
 import { FIcon } from '@/components/FIcon'
 import { PendingBanner } from '@/components/PendingBanner'
@@ -26,12 +27,14 @@ const AdminHubView = lazy(() => import('@/views/AdminHubView'))
 const AdminStatsView = lazy(() => import('@/views/AdminStatsView'))
 const AdminChargeView = lazy(() => import('@/views/AdminChargeView'))
 const AdminServicesView = lazy(() => import('@/views/AdminServicesView'))
+const AdminServiceDetailView = lazy(() => import('@/views/AdminServiceDetailView'))
 const AdminPlansView = lazy(() => import('@/views/AdminPlansView'))
 const AdminPlanEditView = lazy(() => import('@/views/AdminPlanEditView'))
 const AdminAdminsView = lazy(() => import('@/views/AdminAdminsView'))
 const AdminResellersView = lazy(() => import('@/views/AdminResellersView'))
 const AdminBackupView = lazy(() => import('@/views/AdminBackupView'))
 const AdminSettingsView = lazy(() => import('@/views/AdminSettingsView'))
+const AdminForceJoinView = lazy(() => import('@/views/AdminForceJoinView'))
 const AdminTelegramStoreView = lazy(() => import('@/views/AdminTelegramStoreView'))
 const AdminManualCardsView = lazy(() => import('@/views/AdminManualCardsView'))
 const AdminPromosView = lazy(() => import('@/views/AdminPromosView'))
@@ -44,6 +47,7 @@ function parentOf(path: string): string {
   if (path.startsWith('/services/')) return '/services'
   if (path.startsWith('/wallet/')) return '/wallet'
   if (path.startsWith('/admin/plans/')) return '/admin/plans'
+  if (path.startsWith('/admin/services/')) return '/admin/services'
   if (path.startsWith('/admin/')) return '/admin'
   return '/'
 }
@@ -122,12 +126,14 @@ function RouterShell() {
             <Route path="/admin/stats" element={<AdminStatsView />} />
             <Route path="/admin/charge" element={<AdminChargeView />} />
             <Route path="/admin/services" element={<AdminServicesView />} />
+            <Route path="/admin/services/:id" element={<AdminServiceDetailView />} />
             <Route path="/admin/plans" element={<AdminPlansView />} />
             <Route path="/admin/plans/:id" element={<AdminPlanEditView />} />
             <Route path="/admin/admins" element={<AdminAdminsView />} />
             <Route path="/admin/resellers" element={<AdminResellersView />} />
             <Route path="/admin/backups" element={<AdminBackupView />} />
             <Route path="/admin/settings" element={<AdminSettingsView />} />
+            <Route path="/admin/force-join" element={<AdminForceJoinView />} />
             <Route path="/admin/telegram-store" element={<AdminTelegramStoreView />} />
             <Route path="/admin/manual-cards" element={<AdminManualCardsView />} />
             <Route path="/admin/promos" element={<AdminPromosView />} />
@@ -146,14 +152,71 @@ export default function App() {
   const loadError = useApp((s) => s.loadError)
   const me = useApp((s) => s.me)
   const boot = useApp((s) => s.boot)
+  const refreshMe = useApp((s) => s.refreshMe)
+  const toast = useUi((s) => s.toast)
+  const [checkingJoin, setCheckingJoin] = useState(false)
 
   useEffect(() => {
     void boot()
   }, [boot])
 
+  async function onCheckJoin() {
+    if (checkingJoin) return
+    setCheckingJoin(true)
+    try {
+      await refreshMe()
+      const next = useApp.getState().me
+      if (next?.forceJoin && next.forceJoin.length > 0) {
+        toast(`هنوز در ${next.forceJoin.length} کانال عضو نشدی! اول عضو شو و دوباره امتحان کن.`, 'error')
+      }
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setCheckingJoin(false)
+    }
+  }
+
   return (
     <div className="app-shell">
-      {loaded ? (
+      {loaded && me?.forceJoin && me.forceJoin.length > 0 ? (
+        <div className="screen">
+          <div className="card empty-state" style={{ marginTop: 40 }}>
+            <TgEmoji id={getBrandEmoji(me)} fallback="megaphone" size={88} />
+            <div className="empty-title">
+              عضویت در {me.forceJoin.length === 1 ? 'کانال' : 'کانال‌های'} {me.brandName}
+            </div>
+            <div className="empty-desc">
+              برای استفاده از مینی‌اپ، لطفاً ابتدا در {me.forceJoin.length === 1 ? 'کانال زیر' : 'کانال‌های زیر'} عضو شو و سپس روی دکمه‌ی بررسی مجدد بزن.
+            </div>
+            <div className="empty-actions" style={{ flexDirection: 'column', width: '100%' }}>
+              {me.forceJoin.map((ch) =>
+                ch.url ? (
+                  <Button
+                    key={ch.channel}
+                    variant="filled"
+                    size="lg"
+                    className="btn-full"
+                    icon={<FIcon name="megaphone" size={18} />}
+                    onClick={() => openLink(ch.url!)}
+                  >
+                    عضویت در {ch.displayTitle}
+                  </Button>
+                ) : null,
+              )}
+              <Button
+                variant="glass"
+                size="lg"
+                className="btn-full"
+                loading={checkingJoin}
+                icon={<FIcon name="checkCircle" size={18} />}
+                onClick={() => void onCheckJoin()}
+              >
+                عضو شدم (بررسی مجدد)
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : loaded ? (
         <HashRouter>
           <RouterShell />
         </HashRouter>

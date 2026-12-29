@@ -4,8 +4,8 @@ import { Button, SearchField } from 'glisse'
 import { api, type AdminService } from '@/api'
 import { useApp } from '@/stores/app'
 import { useUi } from '@/stores/ui'
-import { copyText, haptic } from '@/telegram/webapp'
 import { date, fa, toman } from '@/utils/format'
+import { FIcon } from '@/components/FIcon'
 import { PageTitle } from '@/components/PageTitle'
 import { ToneIcon } from '@/components/ToneIcon'
 
@@ -50,21 +50,11 @@ export default function AdminServicesView() {
 
   if (!me?.isAdmin) return null
 
-  async function onCopyName(name: string) {
-    const ok = await copyText(name)
-    if (ok) {
-      haptic.tap()
-      toast('نام سرویس کپی شد', 'success', 1500)
-    } else {
-      toast('کپی انجام نشد', 'error')
-    }
-  }
-
   return (
     <div className="screen">
       <PageTitle
         title="همه سرویس‌ها"
-        subtitle={total ? `${fa(total)} سرویس` : 'جستجو در کانفیگ‌های کاربران'}
+        subtitle={total ? `${fa(total)} سرویس · برای مدیریت روی هر سرویس بزن` : 'جستجو و مدیریت کانفیگ‌های کاربران'}
         back="/admin"
       />
 
@@ -85,7 +75,7 @@ export default function AdminServicesView() {
                 key={s.id}
                 type="button"
                 className="row row-btn"
-                onClick={() => onCopyName(s.name)}
+                onClick={() => navigate(`/admin/services/${s.id}`)}
               >
                 <ToneIcon icon={s.icon} tone={s.tone} size={40} emoji={s.emojiId} />
                 <div className="row-body">
@@ -103,6 +93,9 @@ export default function AdminServicesView() {
                     {date(s.createdAt)}
                   </div>
                 </div>
+                <span className="row-after">
+                  <FIcon name="chevronEnd" size={16} />
+                </span>
               </button>
             ))}
           </div>

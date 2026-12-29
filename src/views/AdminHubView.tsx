@@ -23,6 +23,7 @@ const ITEMS: MenuItem[] = [
   { to: '/admin/promos', title: 'کدهای تخفیف و هدیه', sub: 'ساخت کد با اسلاگ دلخواه، زمان و تعداد', icon: 'gift', tone: 'success', emoji: E.gift },
   { to: '/admin/telegram-store', title: 'پرمیوم و استارز تلگرام', sub: 'روشن/خاموش، قیمت‌ها و سفارش‌ها', icon: 'star', tone: 'success', emoji: E.stars },
   { to: '/admin/settings', title: 'تنظیمات ربات و درگاه‌ها', sub: 'برند، پرداخت‌ها و کلیدها', icon: 'settings', tone: 'neutral', emoji: E.settings },
+  { to: '/admin/force-join', title: 'عضویت اجباری کانال‌ها', sub: 'افزودن و مدیریت چند کانال عضویت اجباری', icon: 'megaphone', tone: 'primary', emoji: E.broadcast },
   { to: '/admin/admins', title: 'مدیریت ادمین‌ها', sub: 'افزودن و حذف دسترسی ادمین', icon: 'lock', tone: 'danger', emoji: E.users },
   { to: '/admin/resellers', title: 'مدیریت نمایندگان', sub: 'تنظیم پیشوند کانفیگ نمایندگان', icon: 'people', tone: 'success', emoji: E.resellers },
   { to: '/admin/backups', title: 'بک‌اپ دیتابیس', sub: 'ساخت و ارسال بک‌اپ به تلگرام', icon: 'download', tone: 'primary', emoji: E.backup },

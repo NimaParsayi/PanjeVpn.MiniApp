@@ -20,7 +20,9 @@ export function getServiceStatus(s: UserService): {
   const ratio = !unlimited && s.totalGb > 0 ? Math.min(1, s.usedGb / s.totalGb) : 0
   const nearEnd = !s.unavailable && !expired && (daysLeft(s.expireAt) <= 3 || (!unlimited && ratio >= 0.85))
   if (s.unavailable) return { label: 'نامشخص', tone: 'neutral', expired: false, nearEnd: false, ratio, unlimited }
-  if (expired) return { label: 'منقضی', tone: 'danger', expired: true, nearEnd: false, ratio, unlimited }
+  if (s.status === 'disabled') return { label: 'غیرفعال', tone: 'danger', expired: false, nearEnd: false, ratio, unlimited }
+  if (expired || s.status === 'expired') return { label: 'منقضی', tone: 'danger', expired: true, nearEnd: false, ratio, unlimited }
+  if (s.status === 'limited' || (!unlimited && s.usedGb >= s.totalGb)) return { label: 'اتمام حجم', tone: 'danger', expired: true, nearEnd: false, ratio, unlimited }
   if (nearEnd) return { label: 'رو به اتمام', tone: 'warning', expired: false, nearEnd: true, ratio, unlimited }
   return { label: 'فعال', tone: 'success', expired: false, nearEnd: false, ratio, unlimited }
 }

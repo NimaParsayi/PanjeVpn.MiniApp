@@ -277,8 +277,65 @@ export const mockApi: Api = {
     })).filter((s) => !q.trim() || `${s.name} ${s.ownerUsername ?? ''} ${s.ownerTelegramId}`.toLowerCase().includes(q.trim().replace(/^@/, '').toLowerCase()))
     return wait({ items: all.slice((page - 1) * 20, page * 20), total: all.length, page, pageSize: 20 })
   },
+  getAdminService: (id) => {
+    const idx = Number(id.replace(/^a/, '')) || 0
+    return wait({
+      id,
+      name: `${555000000 + (idx % 9)}-demo${String(idx).padStart(2, '0')}`,
+      planId: plans[idx % 3].id,
+      planName: plans[idx % 3].name,
+      panel: idx % 2 === 0 ? 'pasarguard' : 'sanaei',
+      tone: plans[idx % 3].tone,
+      icon: plans[idx % 3].icon,
+      emojiId: null,
+      ownerTelegramId: 555000000 + (idx % 9),
+      ownerUsername: idx % 2 ? `user_${idx % 9}` : null,
+      priceAtTime: 90_000 + idx * 1_500,
+      createdAt: hoursAgo(idx * 9),
+      usedGb: 12.4,
+      totalGb: 50,
+      expireAt: new Date(Date.now() + 18 * 86400_000).toISOString(),
+      lastOnlineAt: hoursAgo(2),
+      subscriptionUrl: `https://sub.example.com/${id}`,
+      status: idx % 5 === 0 ? 'disabled' : 'active',
+      unavailable: false,
+    })
+  },
+  toggleAdminService: (id, enabled) => {
+    const idx = Number(id.replace(/^a/, '')) || 0
+    return wait({
+      id,
+      name: `${555000000 + (idx % 9)}-demo${String(idx).padStart(2, '0')}`,
+      planId: plans[idx % 3].id,
+      planName: plans[idx % 3].name,
+      panel: idx % 2 === 0 ? 'pasarguard' : 'sanaei',
+      tone: plans[idx % 3].tone,
+      icon: plans[idx % 3].icon,
+      emojiId: null,
+      ownerTelegramId: 555000000 + (idx % 9),
+      ownerUsername: idx % 2 ? `user_${idx % 9}` : null,
+      priceAtTime: 90_000 + idx * 1_500,
+      createdAt: hoursAgo(idx * 9),
+      usedGb: 12.4,
+      totalGb: 50,
+      expireAt: new Date(Date.now() + 18 * 86400_000).toISOString(),
+      lastOnlineAt: hoursAgo(2),
+      subscriptionUrl: `https://sub.example.com/${id}`,
+      status: enabled ? 'active' : 'disabled',
+      unavailable: false,
+    }, 500)
+  },
+  deleteAdminService: () => wait(undefined, 500),
 
   getAdmins: () => wait(admins.map((a) => ({ ...a }))),
+  getAdminForceJoin: () => wait([]),
+  addAdminForceJoin: (input) => wait([{
+    channel: input.channel,
+    title: input.title ?? null,
+    url: input.url ?? (input.channel.startsWith('@') ? `https://t.me/${input.channel.slice(1)}` : null),
+    displayTitle: input.title || input.channel,
+  }], 300),
+  removeAdminForceJoin: () => wait([], 300),
   async addAdmin(telegramId) {
     if (!admins.some((a) => a.telegramId === telegramId)) admins.push({ telegramId, username: telegramId % 2 ? `user_${telegramId % 100}` : null, isOwner: false, isMe: false })
     return wait(admins.map((a) => ({ ...a })), 400)
